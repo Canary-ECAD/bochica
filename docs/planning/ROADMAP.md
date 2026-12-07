@@ -1,6 +1,6 @@
 # Roadmap
 
-**Active sprint:** S18, the Local mode (sprint file to be written when it starts).
+**Active sprint:** [S18](sprints/S18-local-mode.md), the Local mode.
 
 **Revived on 2026-12-06** with a new direction: **local first**. Bochica was archived because
 Claude Cowork covers the same ground with cloud models. What Cowork can't offer is an agent whose
@@ -84,38 +84,18 @@ Hardware it is built for, as tiers the app recommends:
 Training comes last and only where the evaluation (S19) shows a gap: the bet is that a short
 tool list, tool retrieval and good prompts are enough.
 
-| Sprint | Goal                                                                                                                                                          | Status  |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| S18    | Local mode: at most 20 tools, a short prompt, a context budget per model, a token cap per task, hardware tiers in Settings                                    | Active  |
-| S19    | Evaluation: 30–50 tasks against a fake eplan-mcp with made-up data, run on any provider; baselines for a ~4B, a ~8B and a cloud model                         | Next    |
-| S20    | Parts translator: descriptions of the parts database translated in batches, user glossary, codes and numbers checked, applied through the parts doctor's path | Outline |
-| S21    | Tool retrieval: tool descriptions and usage examples indexed locally, a fixed core plus the tools each step needs, a `find_tools` tool                        | Outline |
-| S22    | Strict privacy: a local docs index bundled with the installer; a switch that turns off every network call (remote RAG, Data Portal) and shows it              | Outline |
-| S23    | Fine-tuning, only if S19 shows gaps: LoRA on tool-call traces recorded from Bochica sessions on made-up projects                                              | Outline |
+| Sprint                           | Goal                                                                                                                                                                                         | Status  |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| [S18](sprints/S18-local-mode.md) | Local mode: at most 20 tools, a short prompt, a context budget per model, a token cap per task, hardware tiers in Settings                                                                   | Active  |
+| S19                              | Evaluation: 30–50 tasks against a fake eplan-mcp with made-up data, run on any provider; baselines for a ~4B, a ~8B and a cloud model                                                        | Next    |
+| S20                              | Parts translator & `packages/workflows`: extract the shared deterministic workflow engine (preview + approval + backup + smoke check) and ship batch parts translation with glossary & cache | Outline |
+| S21                              | Tool retrieval: tool descriptions and usage examples indexed locally, a fixed core plus the tools each step needs, a `find_tools` tool                                                       | Outline |
+| S22                              | Strict privacy: a local docs index bundled with the installer; a switch that turns off every network call (remote RAG, Data Portal) and shows it                                             | Outline |
+| S23                              | Fine-tuning, only if S19 shows gaps: LoRA on tool-call traces recorded from Bochica sessions on made-up projects                                                                             | Outline |
 
-### S18 — Local mode (outline)
+### S18 — Local mode
 
-- A fourth mode, `local`, next to Consult, Tasks and Draw, with its own tool list of at most 20,
-  built-in tools and the docs RAG counted; a test fails if the list grows past 20 or names a tool
-  the pinned eplan-mcp doesn't list. No PowerShell, file writes, subagents or skills in it.
-- The first list (19 tools; `bochica__parts_translate` arrives in S20):
-  - Core: `eplan_status`, `eplan_connect`, `eplan_get_current_project`, `eplan_list_dialogs`.
-  - Docs: the P8 2027 RAG search.
-  - Parts: `bochica__parts_report`, `bochica__parts_fix`, `bochica__parts_lookup`,
-    `eplan_parts_db_count`, `eplan_parts_db_query`, `eplan_parts_db_get_part`.
-  - Project, read only: `eplan_search_devices`, `eplan_search_text`,
-    `eplan_get_project_property`, `eplan_live_terminal_strips`, `eplan_live_plc_io_list`,
-    `eplan_live_read_check_messages`.
-  - Project translation: `eplan_export_missing_translations`, `eplan_translate_project`.
-- A short system prompt (about 1,500 tokens at most).
-- A context window per model (16k by default for local providers): compaction starts earlier and
-  long tool results are cut with a hint to ask for more.
-- A token cap per task (200k by default), shown in the usage ring; the task stops with a clear
-  message when it is reached.
-- Settings recommends a model per hardware tier and reads the loaded model's context length
-  from Ollama or LM Studio when the server reports it.
-- Demo: on a ~4B model through LM Studio, "how many parts does the database have?" calls
-  `eplan_parts_db_count`, and "find -K1" calls `eplan_search_devices`.
+Detailed in [sprints/S18-local-mode.md](sprints/S18-local-mode.md).
 
 ### S19 — Evaluation (outline)
 
@@ -128,25 +108,37 @@ tool list, tool retrieval and good prompts are enough.
 - Baselines for a ~4B local model, a ~8B local model and a cloud model, kept in the repository.
   They decide S21 (does retrieval beat the fixed list?) and S23 (is training needed?).
 
-### S20 — Parts translator (outline)
+### S20 — Parts translator & `packages/workflows` (outline)
 
-The app runs the job; the model only translates. Export the parts (`eplan_partsmanagement_export`,
-as the doctor does), take the text of each multilingual property to translate, drop duplicates,
-send batches of 30–50 entries with the user's glossary and ask for JSON (`id → text`). Each
-answer is checked before it is kept: every number, unit and code of the source is still there,
-glossary terms are used, the length is sane. The user reviews a table (source next to
-translation) and the batch is written through `parts_fix`, with its backup and smoke test. A
-cache keeps every translation, so a repeated text is never sent twice and a stopped job resumes.
-EPLAN's own dictionary can seed the glossary. Adds `bochica__parts_translate`, the 20th tool of
-the Local mode.
+The app runs the deterministic job; the model only fills small parameters or translates text.
+S20 extracts that shared pipeline into a pure TypeScript workspace package, `packages/workflows`
+(no Electron, 100% testable with `bun test`, calling `packages/eplan` / `eplan-mcp` underneath
+for EPLAN 2024–2027):
+
+1. **`prepare(input)`**: validates parameters with Zod, reads state from EPLAN or local files,
+   and builds a structured `Preview` (change table, audit findings, or SVG).
+2. **Guardrails & approval**: read-only jobs and new files written in the session working folder
+   follow Bochica's normal permissions without redundant prompts; any write to EPLAN or the parts
+   database goes through an approval card plus automatic backup.
+3. **`execute(plan)`**: runs the deterministic batch and finishes with a post-execution smoke
+   check.
+
+Parts translator is the first workflow on this engine: export parts (`eplan_partsmanagement_export`),
+extract each multilingual property, deduplicate, send batches of 30–50 entries with the user's
+glossary and ask for JSON (`id → text`). Each answer is checked before keeping (numbers, units,
+codes preserved; glossary terms applied; sane length). The user reviews a table (source next to
+translation) and the batch writes through `parts_fix` with its backup and smoke test. A cache
+keeps every translation so repeated text is never sent twice and a stopped job resumes; EPLAN's
+dictionary can seed the glossary. Adds `bochica__parts_translate`, the 20th tool of Local mode.
 
 ### S21 — Tool retrieval (outline)
 
-Lets the Local mode reach more of eplan-mcp without showing the model more than 20 tools at a
-time. A small embedding model indexes each tool's description plus a few example requests
-written by hand. Retrieval runs at every step, not only on the first message, because the tool
-a third step needs rarely looks like the request. A fixed core stays visible; the model can call
-`find_tools` when what it needs isn't there. S19 decides whether it beats the fixed list.
+Lets the Local mode reach more of eplan-mcp and the M6 workflow catalog without showing the model
+more than 20 tools at a time. A small embedding model indexes each tool's description plus a few
+example requests written by hand. Retrieval runs at every step, not only on the first message,
+because the tool a third step needs rarely looks like the request. A fixed core stays visible; the
+model can call `find_tools` when what it needs isn't there. S19 decides whether it beats the fixed
+list.
 
 ### S22 — Strict privacy (outline)
 
@@ -154,3 +146,64 @@ The docs RAG runs on Cloudflare today: no project goes there, but each question 
 index of the P8 2027 documentation ships with the installer (or downloads once), and a "strict"
 switch turns off every call that leaves the machine, remote RAGs and Data Portal included, with a
 visible indicator, so an IT department can check the claim.
+
+## M6 — Deterministic local workflows ("junior engineer" workflows)
+
+Generalizes S20's principle across everyday EPLAN tasks inside Local mode (≤ 20 tools visible at
+a time, EPLAN 2024–2027 only, no C# scripting or screen capture): **the app runs the deterministic
+engineering job in `packages/workflows`; the local model only picks a workflow, fills compact JSON
+parameters, or validates text.** Delivery order after S18–S20:
+
+| Sprint | Goal                                                                                                                                                             | Status  |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| S24    | Project audit & Export/Import bundle: `project_audit` (grouped by severity), one-step `export_bundle`, and guided `import_data` with diff preview + backup       | Outline |
+| S25    | Offline `.edz` creator: local datasheet PDF or pasted text → strict JSON + deterministic validation → reviewable table → valid `.edz` (compatible with S22)      | Outline |
+| S26    | Simple schematics: parametric IEC patterns (`motor_starter_dol`, `control_24v_supply`, `terminal_strip_page`) → neutral IR + ERC + SVG preview → EPLAN 2024–2027 | Outline |
+
+### S24 — Project audit & Export/Import bundle (outline)
+
+Low-risk, immediate-value workflows on `packages/workflows`:
+
+- **`bochica__project_audit`**: reads EPLAN check messages (`eplan_live_read_check_messages`) plus
+  fast deterministic rules over devices, terminals and PLC I/O; groups findings by severity
+  (_blocking / warning / cosmetic_) in plain language with a proposed action per group (never
+  modifies the project until approved).
+- **`bochica__export_bundle`**: one parameterized tool (`kind: "pdf" | "bom" | "terminals" |
+  "cables" | "missing_translations"`), writing clean output filenames into the session working
+  folder and verifying that the generated file exists and is non-empty.
+- **`bochica__import_data`**: guided import of translations, external lists or parts with a diff
+  preview table, approval card and automatic backup before writing.
+
+### S25 — Offline `.edz` creator (outline)
+
+100% offline and compatible with S22 Strict privacy:
+
+- **`bochica__edz_create`**: takes a local datasheet PDF (attached via `@file`) or technical text
+  pasted in chat.
+- The app extracts PDF text locally; the model fills a strict JSON schema (`number`,
+  `manufacturer`, `type_number`, `order_number`, `description`, `width`/`height`/`depth`,
+  `function_templates`, `connection_points`); a deterministic validator checks units, required
+  fields and terminal formatting.
+- Bochica shows an editable/reviewable table before packaging.
+- **v1 output**: a valid `.edz` archive (ZIP with EPLAN `P_ARTICLE_*` XML) ready to import into
+  EPLAN. Optional 2D/3D macros stay for v2 (tracked in [BACKLOG.md](BACKLOG.md)).
+
+### S26 — Simple schematics (outline)
+
+Parametric IEC patterns compiled through an internal IR + ERC + SVG pipeline in
+`packages/workflows/src/schematic/`:
+
+- **`bochica__schematic_pattern` + `bochica__schematic_apply`**:
+  - **v1 interface (sized for 4B–8B local models, <300 tokens of parameters)**: closed parametric
+    patterns: `motor_starter_dol` (three-phase DOL starter: supply + motor protection + contactor
+    - terminals + motor + 24V start/stop control with latching), `control_24v_supply` (24VDC
+      supply + protections + distribution), and `terminal_strip_page` (terminal strip sheet).
+  - **Internal engine**: each pattern compiles to a neutral semantic IR (`chain` for power +
+    `rungs` `series`/`parallel` for control), passes a deterministic ERC validator (`ERC001–ERC006`:
+    tags, pins, contact capacity, potential shorts, PE, cross-references), and runs an IEC layout
+    engine (4 mm grid, paths 1..8) that renders an interactive SVG preview in the chat plus an
+    ASCII summary.
+  - Only after user approval does `packages/eplan` translate the resolved layout into an
+    `eplan-mcp` batch for EPLAN 2024–2027 (with automatic project backup).
+  - **v2 follow-ups** (in [BACKLOG.md](BACKLOG.md)): open the raw IR (`chain`/`rungs`) for larger
+    or cloud models, and optionally support a second backend.

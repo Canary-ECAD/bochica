@@ -136,6 +136,14 @@ questions are answered when the sprint is planned.
     is a public repository.
   - Open: what does an EPDZ give as "eyes" — the reference structure to learn from, or test
     cases? Scope of the first version (one page, one symbol library)?
+- **Deterministic local workflows ("junior engineer" workflows)** → scheduled in
+  [ROADMAP.md](ROADMAP.md#m6--deterministic-local-workflows-junior-engineer-workflows) (engine
+  extracted into `packages/workflows` in S20; S24 project audit + export/import bundle; S25
+  offline `.edz` creator; S26 parametric IEC schematics). Follow-ups left out of v1:
+  - **`.edz` v2 (after S25):** optional 2D/3D macros bundled inside generated `.edz` archives.
+  - **Schematics v2 (after S26):** expose the raw semantic IR (`chain`/`rungs`) directly for
+    larger or cloud models, and evaluate adding a second CAD backend (e.g. OpenECraft) alongside
+    EPLAN 2024–2027.
 
 ## Infrastructure
 
