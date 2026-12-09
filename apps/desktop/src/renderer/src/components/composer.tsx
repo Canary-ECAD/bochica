@@ -9,6 +9,7 @@ import {
   MessageCircleQuestion,
   PenTool,
   Settings,
+  Undo2,
   Square,
   SquarePen,
   Wrench,
@@ -31,7 +32,8 @@ import type { ModelChoice } from "@/state/sessions";
 
 /**
  * The app's own commands. All run in the app except /compact, which is sent: main summarises
- * the conversation. Their names are reserved for skills (APP_COMMANDS in main/skills.ts).
+ * the conversation. /rewind is offered in a session that has a message to rewind to. Their
+ * names are reserved for skills (APP_COMMANDS in main/skills.ts).
  */
 const appCommands = [
   { name: "new", icon: SquarePen },
@@ -40,6 +42,7 @@ const appCommands = [
   { name: "draw", icon: PenTool },
   { name: "local", icon: Laptop },
   { name: "compact", icon: FoldVertical },
+  { name: "rewind", icon: Undo2 },
   { name: "settings", icon: Settings },
 ] as const;
 type AppCommand = Exclude<(typeof appCommands)[number]["name"], "compact">;
@@ -62,6 +65,8 @@ interface ComposerProps {
   onPermission(mode: PermissionMode): void;
   /** Text the box starts with, e.g. a message given back by a rewind. */
   initialText?: string | undefined;
+  /** Present when /rewind can open the rewind dialog for the last message. */
+  onRewind?: (() => void) | undefined;
 }
 
 export function Composer({
@@ -74,6 +79,7 @@ export function Composer({
   permission,
   onPermission,
   initialText = "",
+  onRewind,
 }: ComposerProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -101,7 +107,9 @@ export function Composer({
 
   const menuItems = (): MenuItem[] => {
     if (trigger?.kind === "command") {
-      const commands = appCommands.map((c) => ({ ...c, description: t(`commands.${c.name}`) }));
+      const commands = appCommands
+        .filter((c) => c.name !== "rewind" || onRewind)
+        .map((c) => ({ ...c, description: t(`commands.${c.name}`) }));
       const usable = (skills.data ?? [])
         .filter(
           (s) => s.status === "ok" && s.enabled && !appCommands.some((c) => c.name === s.name),
@@ -138,6 +146,7 @@ export function Composer({
     edit("", 0);
     if (name === "new") void navigate({ to: "/" });
     else if (name === "settings") void navigate({ to: "/settings" });
+    else if (name === "rewind") onRewind?.();
     else setMode(name satisfies ChatMode);
   };
 

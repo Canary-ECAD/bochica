@@ -58,7 +58,7 @@ move it there and leave a link here (`→ S4-03`).
   background review after turns (costs tokens, so not on by default). Own sprint, or with S10
   (approvals).
 
-- **Left out of S10:** a `/rewind` command; checkpoints for files changed by PowerShell commands
+- **Left out of S10:** a `/rewind` command (→ done: opens the rewind dialog for the last message); checkpoints for files changed by PowerShell commands
   (today only the file tools are tracked, and the rewind dialog says so); "Always allow" by
   category, e.g. every file write inside the working folder.
 

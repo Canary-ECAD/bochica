@@ -464,7 +464,8 @@
     "draw": "Cambiar a Draw (experimental)",
     "local": "Cambiar a Local: un modelo pequeño en este equipo",
     "settings": "Abrir Ajustes",
-    "compact": "Resumir la conversación hasta ahora para liberar espacio"
+    "compact": "Resumir la conversación hasta ahora para liberar espacio",
+    "rewind": "Volver a tu último mensaje (conversación y archivos)"
   },
   "composer": {
     "noFiles": "Ningún archivo de la carpeta de trabajo coincide.",

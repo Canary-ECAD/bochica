@@ -55,6 +55,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
   const streaming = session.messages.find((m) => m.status === "streaming");
   const context = session.messages.findLast((m) => m.context)?.context;
   const todos = currentTodos(session.messages);
+  const lastAsked = session.messages.findLast((m) => m.role === "user");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -97,6 +98,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           onPermission={(mode) => setPermission(sessionId, mode)}
           onSend={(text, picked) => sendMessage(sessionId, text, picked)}
           onStop={streaming ? () => stopTurn(streaming.id) : undefined}
+          onRewind={streaming || !lastAsked ? undefined : () => setRewinding(lastAsked)}
         />
       </div>
       {rewinding && (

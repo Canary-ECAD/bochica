@@ -464,7 +464,8 @@
     "draw": "Switch to Draw (experimental)",
     "local": "Switch to Local: a small model on this computer",
     "settings": "Open Settings",
-    "compact": "Summarise the conversation so far to free up space"
+    "compact": "Summarise the conversation so far to free up space",
+    "rewind": "Rewind to your last message (conversation and files)"
   },
   "composer": {
     "noFiles": "No files match in the working folder.",

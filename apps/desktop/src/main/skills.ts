@@ -27,7 +27,7 @@ export const BUILTIN_SKILLS = {
 } as const;
 
 /** The composer's own `/` commands (composer.tsx); no added skill may take these names. */
-const APP_COMMANDS = ["new", "consult", "tasks", "draw", "local", "settings", "compact"];
+const APP_COMMANDS = ["new", "consult", "tasks", "draw", "local", "settings", "compact", "rewind"];
 
 interface Source {
   repository: string;
