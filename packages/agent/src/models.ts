@@ -13,10 +13,13 @@ import { getProvider } from "./providers";
 // use. Kept apart from providers.ts so the renderer can import the catalog without pulling in
 // the SDKs.
 
+// includeUsage: OpenAI-compatible servers report token usage on a stream only when asked; without it the
+// context ring guesses and Local mode's token cap never trips.
 const localModel = (id: ProviderId) => (key: string, modelId: string) =>
   createOpenAICompatible({
     name: id,
     baseURL: getProvider(id).baseUrl ?? "",
+    includeUsage: true,
     ...(key ? { apiKey: key } : {}),
   }).chatModel(modelId);
 
@@ -32,6 +35,7 @@ const factories: Record<HttpProvider, (key: string, modelId: string) => Language
       name: "openrouter",
       baseURL: "https://openrouter.ai/api/v1",
       apiKey: key,
+      includeUsage: true,
     }).chatModel(modelId),
   ollama: localModel("ollama"),
   lmstudio: localModel("lmstudio"),

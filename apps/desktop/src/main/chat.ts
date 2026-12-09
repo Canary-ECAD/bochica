@@ -26,7 +26,7 @@ import {
   toolOutputLimitFor,
   total,
 } from "@bochica/agent";
-import { eplanToolInMode, localMcpTools, localPartsTools } from "@bochica/eplan";
+import { eplanToolInMode } from "@bochica/eplan";
 import {
   applyTurnEvent,
   ApprovalRequest,
@@ -51,6 +51,7 @@ import type { CredentialStore } from "./credentials";
 import type { SessionRepository } from "./db/repository";
 import { builtinTools, type FolderService } from "./folders";
 import type { Logger } from "./logger";
+import { localModeTools } from "./local-mode";
 import { EPLAN_SERVER_ID } from "./mcp-service";
 import type { PartsService } from "./parts";
 import type { PermissionStore } from "./permissions";
@@ -130,30 +131,23 @@ export class ChatService {
     plan: boolean,
   ): AgentTool[] {
     const { mode } = request;
-    const local = mode === "local";
-    const mcpTools = this.mcp
-      .tools()
-      .filter((tool) =>
-        tool.server === EPLAN_SERVER_ID
-          ? eplanToolInMode(tool.tool, mode)
-          : !local || (localMcpTools[tool.server]?.includes(tool.tool) ?? false),
-      );
     // The parts doctor works on EPLAN's database: Tasks and Local modes, like the EPLAN tools.
     const parts =
-      (mode === "tasks" || local) && this.parts
-        ? this.parts
-            .tools({
-              sessionId: request.sessionId,
-              folder,
-              language: request.language ?? "en",
-            })
-            .filter((tool) => !local || localPartsTools.includes(tool.tool))
+      (mode === "tasks" || mode === "local") && this.parts
+        ? this.parts.tools({
+            sessionId: request.sessionId,
+            folder,
+            language: request.language ?? "en",
+          })
         : [];
     // Local mode is for a small model: only its short list, no skills, files, task list or helpers.
-    if (local) {
-      const tools = [...mcpTools, ...parts];
+    if (mode === "local") {
+      const tools = localModeTools(this.mcp.tools(), parts);
       return plan ? planModeTools(tools) : tools;
     }
+    const mcpTools = this.mcp
+      .tools()
+      .filter((tool) => tool.server !== EPLAN_SERVER_ID || eplanToolInMode(tool.tool, mode));
     const builtin = builtinTools(
       mode,
       folder,

@@ -1,6 +1,7 @@
 # Roadmap
 
-**Active sprint:** [S18](sprints/S18-local-mode.md), the Local mode.
+**Active sprints:** [S18](sprints/S18-local-mode.md), the Local mode (code done, demo on Windows
+pending), and [S19](sprints/S19-evaluation.md), the evaluation (code done, baselines pending).
 
 **Revived on 2026-12-06** with a new direction: **local first**. Bochica was archived because
 Claude Cowork covers the same ground with cloud models. What Cowork can't offer is an agent whose
@@ -87,7 +88,7 @@ tool list, tool retrieval and good prompts are enough.
 | Sprint                           | Goal                                                                                                                                                                                         | Status  |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | [S18](sprints/S18-local-mode.md) | Local mode: at most 20 tools, a short prompt, a context budget per model, a token cap per task, hardware tiers in Settings                                                                   | Active  |
-| S19                              | Evaluation: 30–50 tasks against a fake eplan-mcp with made-up data, run on any provider; baselines for a ~4B, a ~8B and a cloud model                                                        | Next    |
+| [S19](sprints/S19-evaluation.md) | Evaluation: 30–50 tasks against a fake eplan-mcp with made-up data, run on any provider; baselines for a ~4B, a ~8B and a cloud model                                                        | Active  |
 | S20                              | Parts translator & `packages/workflows`: extract the shared deterministic workflow engine (preview + approval + backup + smoke check) and ship batch parts translation with glossary & cache | Outline |
 | S21                              | Tool retrieval: tool descriptions and usage examples indexed locally, a fixed core plus the tools each step needs, a `find_tools` tool                                                       | Outline |
 | S22                              | Strict privacy: a local docs index bundled with the installer; a switch that turns off every network call (remote RAG, Data Portal) and shows it                                             | Outline |
@@ -97,16 +98,10 @@ tool list, tool retrieval and good prompts are enough.
 
 Detailed in [sprints/S18-local-mode.md](sprints/S18-local-mode.md).
 
-### S19 — Evaluation (outline)
+### S19 — Evaluation
 
-- A fake eplan-mcp over stdio that answers with made-up data (this is a public repository: no
-  real projects or parts databases).
-- 30–50 tasks, each with a request, the tools it should call with their key arguments, and
-  checks on the final answer.
-- `bun run eval --provider … --model …` prints the pass rate, tool-choice accuracy, turns,
-  tokens and time per task.
-- Baselines for a ~4B local model, a ~8B local model and a cloud model, kept in the repository.
-  They decide S21 (does retrieval beat the fixed list?) and S23 (is training needed?).
+Detailed in [sprints/S19-evaluation.md](sprints/S19-evaluation.md); how to run it in
+[docs/eval.md](../eval.md).
 
 ### S20 — Parts translator & `packages/workflows` (outline)
 

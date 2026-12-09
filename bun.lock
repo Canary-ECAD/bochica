@@ -14,8 +14,9 @@
     },
     "apps/desktop": {
       "name": "@bochica/desktop",
-      "version": "0.2.0",
+      "version": "0.3.1",
       "devDependencies": {
+        "@ai-sdk/provider": "4.0.34",
         "@bochica/agent": "workspace:*",
         "@bochica/eplan": "workspace:*",
         "@bochica/shared": "workspace:*",
@@ -27,6 +28,7 @@
         "@types/react": "19.3.0",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.1.2",
+        "ai": "7.0.154",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "cmdk": "1.1.1",

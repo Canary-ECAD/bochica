@@ -25,7 +25,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with hardline blocks against destroying a parts database (S15). S18 (in progress, code done):
 > a fourth mode, Local, for a small model on the user's PC: at most 20 tools, a short prompt,
 > earlier compaction, shorter tool output, a 200k token cap per task, the loaded context of
-> Ollama and LM Studio models, and hardware tiers in Settings.
+> Ollama and LM Studio models, and hardware tiers in Settings. S19 (in progress): `bun run eval`
+> scores a model on 45 Local mode tasks against a fake EPLAN with made-up data.
 > eplan-mcp is pinned to v2.0.0, the C# script host (eplan-mcp#84). S16 (macros) and
 > S17 (PDF to schematic) are paused and go last, as the most complex work.
 
@@ -238,6 +239,13 @@ How the pieces fit:
   and `taskTokenCapFor` (200k in Local, none elsewhere: `runTurn`'s `maxTaskTokens` ends the turn
   with `token_cap`). Local servers default to a 16k window; `listModels` reads the context each
   model is loaded with (never its maximum, which the server would cut).
+- **Evaluation** (S19, `docs/eval.md`): `apps/desktop/src/eval/` runs a task the way a Local
+  mode turn runs (`localModeTools` in `main/local-mode.ts` is shared with `ChatService`, the real
+  `PartsService`), against `fakeEplan` (an in-process `McpConnection` given to `McpManager`, over
+  the made-up data in `fake-data.ts`), a fake docs search and a fake Data Portal. Tasks and their
+  loose checks are in `tasks.ts`, scoring in `score.ts`, the CLI in `scripts/eval.ts`. A task
+  that needs data the fake lacks adds made-up data; never real projects or parts. The fake's tool
+  schemas are hand-written until `bun run eval:schemas` (Windows) writes the real ones.
 - **Skills:** format, loading, injection scan and the tools `use_skill` / `read_skill_file` are
   in `packages/agent/src/skills.ts` (`SkillSet` reads only inside a skill's folder).
   `SkillService` (`main/skills.ts`) has two sources: built in (eplan-scripting-skill and
@@ -458,6 +466,7 @@ bun run build               # production build into apps/desktop/out
 bun run package             # bundled runtime, then the Windows installer into apps/desktop/release
 bun run release             # the same, uploaded to a draft GitHub release (CI does this on a tag)
 bun run components:bump eplan-mcp   # pin a component to its latest commit (docs/releasing.md)
+bun run eval --provider lmstudio --model <id>   # score a model on Local mode (docs/eval.md)
 bun run typecheck           # tsc --noEmit in every workspace (desktop: node + web configs)
 bun run lint                # oxlint (.oxlintrc.json)
 bun run format              # oxfmt, also formats Markdown and JSON

@@ -1,7 +1,13 @@
 // Main-process entry. The renderer imports "@bochica/agent/catalog" instead, which has no SDKs.
 export { testConnection } from "./connection";
 export { runTurn } from "./loop";
-export { McpManager, type McpServerConfig, readOnlyPolicy, type ToolPolicy } from "./mcp";
+export {
+  type McpConnection,
+  McpManager,
+  type McpServerConfig,
+  readOnlyPolicy,
+  type ToolPolicy,
+} from "./mcp";
 export { createModel, listModels } from "./models";
 export {
   claudeCodeEnv,
