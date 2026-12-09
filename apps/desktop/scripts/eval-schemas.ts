@@ -1,6 +1,7 @@
 // Writes the real descriptions and input schemas of Local mode's eplan-mcp tools to
 // packages/eplan/src/fixtures/eplan-mcp-local-tools.json, for the evaluation's fake server
-// (src/eval/fake-eplan.ts). Run on Windows after `bun run runtime`, and again after a bump:
+// (src/eval/fake-eplan.ts), and every tool's description to eplan-mcp-tool-docs.json, for S21's
+// tool retrieval. Run on Windows after `bun run runtime`, and again after a bump:
 //
 //   bun run eval:schemas
 //
@@ -15,14 +16,10 @@ import { eplanServerLaunch, localTools } from "@bochica/eplan";
 
 const repoRoot = resolve(__dirname, "../../..");
 const runtimeRoot = resolve(__dirname, "../runtime");
-const fixture = join(
-  repoRoot,
-  "packages",
-  "eplan",
-  "src",
-  "fixtures",
-  "eplan-mcp-local-tools.json",
-);
+const fixtures = join(repoRoot, "packages", "eplan", "src", "fixtures");
+const fixture = join(fixtures, "eplan-mcp-local-tools.json");
+/** Every tool's name and description: what S21's tool retrieval will index. */
+const docsFixture = join(fixtures, "eplan-mcp-tool-docs.json");
 
 async function main(): Promise<void> {
   const logDir = mkdtempSync(join(tmpdir(), "bochica-eval-schemas-"));
@@ -64,6 +61,12 @@ async function main(): Promise<void> {
     if (missing.length > 0) throw new Error(`The server doesn't list: ${missing.join(", ")}`);
     writeFileSync(fixture, `${JSON.stringify(tools, null, 2)}\n`);
     console.log(`wrote ${tools.length} tools to ${fixture}`);
+    const docs = manager
+      .tools()
+      .map((tool) => ({ name: tool.tool, description: tool.description }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+    writeFileSync(docsFixture, `${JSON.stringify(docs, null, 2)}\n`);
+    console.log(`wrote the descriptions of ${docs.length} tools to ${docsFixture}`);
   } finally {
     await manager.close();
     rmSync(logDir, { recursive: true, force: true });

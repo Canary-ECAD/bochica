@@ -111,6 +111,9 @@ Detailed in [sprints/S20-parts-translator.md](sprints/S20-parts-translator.md).
 
 ### S21 — Tool retrieval (outline)
 
+Its raw material is ready: `bun run eval:schemas` (Windows) writes every eplan-mcp tool's
+description to `packages/eplan/src/fixtures/eplan-mcp-tool-docs.json`.
+
 Lets the Local mode reach more of eplan-mcp and the M6 workflow catalog without showing the model
 more than 20 tools at a time. A small embedding model indexes each tool's description plus a few
 example requests written by hand. Retrieval runs at every step, not only on the first message,
