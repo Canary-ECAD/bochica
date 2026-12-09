@@ -13,6 +13,7 @@
     "release": "bun run --filter @bochica/desktop release",
     "components:bump": "bun run --filter @bochica/desktop components:bump",
     "eval": "bun apps/desktop/scripts/eval.ts",
+    "eval:compare": "bun apps/desktop/scripts/eval-compare.ts",
     "eval:schemas": "bun run --filter @bochica/desktop eval:schemas",
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "oxlint",

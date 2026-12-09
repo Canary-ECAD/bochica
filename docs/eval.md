@@ -30,6 +30,14 @@ Load the local model with the context you mean to use (LM Studio: _Context Lengt
 Ollama: `OLLAMA_CONTEXT_LENGTH`). The tools and prompt take about 2,000 tokens before the user's
 first word, so 4k is too small; 16k is Bochica's default.
 
+To compare two runs (a model before and after a change, or two models), save both with `--out`:
+
+```bash
+bun run eval:compare before.json after.json
+```
+
+It prints the totals side by side and every task that went from passing to failing or back.
+
 ## What the numbers mean
 
 One row per task: PASS or FAIL, required calls made, model calls, tokens, time, and for a
