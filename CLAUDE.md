@@ -481,6 +481,8 @@ bun run package             # bundled runtime, then the Windows installer into a
 bun run release             # the same, uploaded to a draft GitHub release (CI does this on a tag)
 bun run components:bump eplan-mcp   # pin a component to its latest commit (docs/releasing.md)
 bun run eval --provider lmstudio --model <id>   # score a model on Local mode (docs/eval.md)
+bun run eval:compare a.json b.json             # two eval runs side by side
+bun run eval:schemas        # Windows: real schemas of the Local mode tools for the eval's fake
 bun run typecheck           # tsc --noEmit in every workspace (desktop: node + web configs)
 bun run lint                # oxlint (.oxlintrc.json)
 bun run format              # oxfmt, also formats Markdown and JSON
