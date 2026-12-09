@@ -63,6 +63,7 @@ const builtinKinds: Record<string, string> = {
   parts_report: "partsReport",
   parts_lookup: "partsLookup",
   parts_fix: "partsFix",
+  parts_translate: "partsTranslate",
 };
 
 function field(input: unknown, name: string): string {
@@ -120,6 +121,11 @@ export function describeCall(
       path: field(input, "path"),
       pattern: field(input, "pattern"),
       description: field(input, "description") || field(input, "command"),
+    });
+  }
+  if (server === "bochica" && tool === "parts_translate") {
+    return t(`activity.parts.translate${mode === "request" ? "Request" : ""}`, {
+      language: field(input, "targetLanguage"),
     });
   }
   if (

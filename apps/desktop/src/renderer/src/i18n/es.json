@@ -277,7 +277,9 @@
       "partsLookup_one": "buscó artículos en el Data Portal",
       "partsLookup_other": "buscó artículos en el Data Portal {{count}} veces",
       "partsFix_one": "cambió artículos de la base de artículos",
-      "partsFix_other": "cambió artículos de la base de artículos en {{count}} lotes"
+      "partsFix_other": "cambió artículos de la base de artículos en {{count}} lotes",
+      "partsTranslate_one": "tradujo descripciones de artículos",
+      "partsTranslate_other": "tradujo descripciones de artículos {{count}} veces"
     },
     "blocked": "Bloqueado por Bochica: {{reason}}",
     "changes": "Cambios",
@@ -300,7 +302,9 @@
       "fix_one": "Cambió un artículo de la base de artículos",
       "fix_other": "Cambió {{count}} artículos de la base de artículos",
       "fixRequest_one": "Cambiar un artículo de la base de artículos",
-      "fixRequest_other": "Cambiar {{count}} artículos de la base de artículos"
+      "fixRequest_other": "Cambiar {{count}} artículos de la base de artículos",
+      "translate": "Tradujo descripciones de artículos a {{language}}",
+      "translateRequest": "Traducir descripciones de artículos a {{language}}"
     }
   },
   "approval": {

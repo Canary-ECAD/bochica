@@ -25,6 +25,14 @@ import {
   withLanguage,
 } from "@bochica/eplan";
 import type { PartsFixPreview } from "@bochica/shared";
+import {
+  eplanLanguageCode,
+  type GlossaryEntry,
+  pendingTexts,
+  type Translate,
+  translateTexts,
+  TranslationCache,
+} from "@bochica/workflows";
 
 // The parts database doctor (S15): tools that compute the report, look parts up on the Data
 // Portal and apply fixes in batches. Every write is preceded, once per session, by a full export
@@ -52,10 +60,14 @@ export interface PartsContext {
   folder: string;
   /** The app's language ("es"). */
   language: string;
+  /** The turn's model, for parts_translate; without it that tool isn't offered. */
+  translate?: Translate;
 }
 
 /** Parts per `parts_fix` batch. */
 const MAX_BATCH = 100;
+/** Parts per `parts_translate` call: what one approval card shows. */
+const MAX_TRANSLATE = 500;
 /** Parts per `parts_lookup` call. */
 const MAX_LOOKUP = 200;
 /** Long enough for a full export of a large database. */
@@ -74,6 +86,8 @@ interface Change {
   partNumber: string;
   field: FixField;
   value: string;
+  /** For a text per language: which one (EPLAN's code); the batch's language otherwise. */
+  language?: string;
 }
 
 const pad = (n: number): string => String(n).padStart(2, "0");
@@ -155,7 +169,7 @@ function attributeChanges(
     const current =
       out.get(change.partNumber)?.[attribute] ?? partAttributes(part.raw).get(attribute);
     const value = MULTI_LANGUAGE_FIELDS.has(change.field)
-      ? withLanguage(current, language, change.value)
+      ? withLanguage(current, change.language ?? language, change.value)
       : change.value;
     out.set(change.partNumber, { ...out.get(change.partNumber), [attribute]: value });
   }
@@ -205,11 +219,44 @@ function smokeTest(
   return problems;
 }
 
+/** What parts_translate will write, prepared before the approval card. */
+interface TranslationPlan {
+  source: string;
+  target: string;
+  document: PartsDocument;
+  changes: Change[];
+  /** Source text by part number, for the card. */
+  sources: Map<string, string>;
+  rejected: Array<{ text: string; reason: string }>;
+  cached: number;
+  modelCalls: number;
+  /** Parts still missing the target language after this call. */
+  remaining: number;
+}
+
+function glossaryIn(input: unknown): GlossaryEntry[] {
+  const raw = (input as Record<string, unknown> | null)?.["glossary"];
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const entry = (item ?? {}) as Record<string, unknown>;
+    const source = entry["source"];
+    const target = entry["target"];
+    return typeof source === "string" &&
+      typeof target === "string" &&
+      source.trim() &&
+      target.trim()
+      ? [{ source: source.trim(), target: target.trim() }]
+      : [];
+  });
+}
+
 export class PartsService {
   private readonly backedUp = new Map<string, string>();
   /** Sessions whose smoke test failed: no more batches there. */
   private readonly halted = new Map<string, string>();
   private readonly previews = new Map<string, { document: PartsDocument; at: number }>();
+  /** Translations prepared for an approval card, used by the call it was made for. */
+  private readonly translations = new Map<string, { plan: TranslationPlan; at: number }>();
   private readonly now: () => Date;
 
   constructor(private readonly deps: PartsDeps) {
@@ -217,7 +264,8 @@ export class PartsService {
   }
 
   tools(context: PartsContext): AgentTool[] {
-    return [this.reportTool(context), this.fixTool(context), this.lookupTool(context)];
+    const tools = [this.reportTool(context), this.fixTool(context), this.lookupTool(context)];
+    return context.translate ? [...tools, this.translateTool(context, context.translate)] : tools;
   }
 
   /** Exports parts (all of them for `["*"]`) to an XML file and returns its path. */
@@ -392,101 +440,117 @@ export class PartsService {
           cached && Date.now() - cached.at < PREVIEW_TTL_MS
             ? cached.document
             : await this.exportDocument(context, numbers, signal);
-        const missing = numbers.filter((n) => !before.parts.some((p) => p.record.partNumber === n));
-        if (missing.length > 0) {
-          return {
-            ok: false,
-            text: `Nothing was changed: these parts are not in the database: ${missing.join(", ")}.`,
-          };
-        }
-
-        let backup: string;
-        try {
-          backup = await this.ensureBackup(context.sessionId, signal);
-        } catch (error) {
-          return {
-            ok: false,
-            text: `Bochica could not back the parts database up first, so nothing was changed. Tell the user: ${error instanceof Error ? error.message : String(error)}`,
-          };
-        }
-
-        const countBefore = await this.count(signal);
-        const expected = attributeChanges(before, changes, language);
-        const folder = this.sessionFolder(context.sessionId);
-        const importFile = join(folder, `import-${stamp(this.now())}.xml`);
-        writeFileSync(importFile, updateDocument(before, expected), "utf8");
-        const imported = await this.deps
-          .call(
-            "eplan_partsmanagement_import",
-            { import_file: importFile, format: "XPamImportXml", mode: 1 },
-            AbortSignal.any([signal, AbortSignal.timeout(EXPORT_TIMEOUT_MS)]),
-          )
-          .catch((error: unknown) => ({
-            ok: false,
-            text: error instanceof Error ? error.message : String(error),
-          }));
-        // A failed or timed-out import may still have changed some parts (eplan-mcp says
-        // `timed_out` when it gave up on a call EPLAN was still running), so the session stops
-        // here as after a failed check.
-        const restore = [
-          `The whole database as it was before this session's first change is in ${backup};`,
-          "importing it with eplan_partsmanagement_import, mode 1 (update existing), puts the values back. Do that only if the user asks.",
-        ];
-        if (failed(imported)) {
-          const timedOut = parseJson(imported.text)?.["timed_out"] === true;
-          this.halted.set(context.sessionId, "a batch's import did not finish cleanly");
-          return {
-            ok: false,
-            text: [
-              timedOut
-                ? "EPLAN did not finish importing the batch in time, so it is not known which parts changed."
-                : `EPLAN reported a problem importing the batch, and some parts may have changed: ${imported.text.slice(0, 300)}`,
-              "Bochica stops changing parts in this session.",
-              `Run parts_report with these part numbers to see where they stand, and tell the user: ${numbers.join(", ")}.`,
-              ...restore,
-            ].join("\n"),
-          };
-        }
-
-        // The smoke test: the changed parts again, field by field, and the count.
-        let after: PartsDocument;
-        try {
-          after = await this.exportDocument(context, numbers, signal);
-        } catch (error) {
-          this.halted.set(context.sessionId, "a batch could not be checked");
-          return {
-            ok: false,
-            text: [
-              `The batch was imported, but Bochica could not export the parts again to check it (${error instanceof Error ? error.message : String(error)}).`,
-              "Bochica stops changing parts in this session. Run parts_report on those parts once EPLAN answers, and tell the user.",
-              ...restore,
-            ].join("\n"),
-          };
-        }
-        const problems = smokeTest(before, expected, after);
-        const countAfter = await this.count(signal);
-        if (countBefore !== undefined && countAfter !== undefined && countBefore !== countAfter) {
-          problems.push(
-            `The database had ${countBefore} entries before the batch and ${countAfter} after.`,
-          );
-        }
-        if (problems.length > 0) {
-          this.halted.set(context.sessionId, problems[0] ?? "check failed");
-          return {
-            ok: false,
-            text: [
-              "The batch was imported but its check FAILED, so Bochica stops changing parts in this session.",
-              ...problems.slice(0, 20).map((p) => `- ${p}`),
-              "Tell the user what went wrong.",
-              ...restore,
-            ].join("\n"),
-          };
-        }
-        return {
-          ok: true,
-          text: `Changed ${expected.size} parts (${changes.length} fields); the check passed: only those fields changed and the database has the same number of entries. Backup of the database before this session's first change: ${backup}`,
-        };
+        return this.applyChanges(context, before, changes, language, signal);
       },
+    };
+  }
+
+  /**
+   * Writes a batch of changes, `before` being the parts as they are now: the session's backup
+   * first, then a mode 1 import, then the smoke test. A failed import or check stops the
+   * session's batches. Shared by parts_fix and parts_translate.
+   */
+  private async applyChanges(
+    context: PartsContext,
+    before: PartsDocument,
+    changes: readonly Change[],
+    language: string,
+    signal: AbortSignal,
+  ): Promise<ToolRunResult> {
+    const numbers = [...new Set(changes.map((c) => c.partNumber))];
+    const missing = numbers.filter((n) => !before.parts.some((p) => p.record.partNumber === n));
+    if (missing.length > 0) {
+      return {
+        ok: false,
+        text: `Nothing was changed: these parts are not in the database: ${missing.join(", ")}.`,
+      };
+    }
+
+    let backup: string;
+    try {
+      backup = await this.ensureBackup(context.sessionId, signal);
+    } catch (error) {
+      return {
+        ok: false,
+        text: `Bochica could not back the parts database up first, so nothing was changed. Tell the user: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+
+    const countBefore = await this.count(signal);
+    const expected = attributeChanges(before, changes, language);
+    const folder = this.sessionFolder(context.sessionId);
+    const importFile = join(folder, `import-${stamp(this.now())}.xml`);
+    writeFileSync(importFile, updateDocument(before, expected), "utf8");
+    const imported = await this.deps
+      .call(
+        "eplan_partsmanagement_import",
+        { import_file: importFile, format: "XPamImportXml", mode: 1 },
+        AbortSignal.any([signal, AbortSignal.timeout(EXPORT_TIMEOUT_MS)]),
+      )
+      .catch((error: unknown) => ({
+        ok: false,
+        text: error instanceof Error ? error.message : String(error),
+      }));
+    // A failed or timed-out import may still have changed some parts (eplan-mcp says
+    // `timed_out` when it gave up on a call EPLAN was still running), so the session stops
+    // here as after a failed check.
+    const restore = [
+      `The whole database as it was before this session's first change is in ${backup};`,
+      "importing it with eplan_partsmanagement_import, mode 1 (update existing), puts the values back. Do that only if the user asks.",
+    ];
+    if (failed(imported)) {
+      const timedOut = parseJson(imported.text)?.["timed_out"] === true;
+      this.halted.set(context.sessionId, "a batch's import did not finish cleanly");
+      return {
+        ok: false,
+        text: [
+          timedOut
+            ? "EPLAN did not finish importing the batch in time, so it is not known which parts changed."
+            : `EPLAN reported a problem importing the batch, and some parts may have changed: ${imported.text.slice(0, 300)}`,
+          "Bochica stops changing parts in this session.",
+          `Run parts_report with these part numbers to see where they stand, and tell the user: ${numbers.join(", ")}.`,
+          ...restore,
+        ].join("\n"),
+      };
+    }
+
+    // The smoke test: the changed parts again, field by field, and the count.
+    let after: PartsDocument;
+    try {
+      after = await this.exportDocument(context, numbers, signal);
+    } catch (error) {
+      this.halted.set(context.sessionId, "a batch could not be checked");
+      return {
+        ok: false,
+        text: [
+          `The batch was imported, but Bochica could not export the parts again to check it (${error instanceof Error ? error.message : String(error)}).`,
+          "Bochica stops changing parts in this session. Run parts_report on those parts once EPLAN answers, and tell the user.",
+          ...restore,
+        ].join("\n"),
+      };
+    }
+    const problems = smokeTest(before, expected, after);
+    const countAfter = await this.count(signal);
+    if (countBefore !== undefined && countAfter !== undefined && countBefore !== countAfter) {
+      problems.push(
+        `The database had ${countBefore} entries before the batch and ${countAfter} after.`,
+      );
+    }
+    if (problems.length > 0) {
+      this.halted.set(context.sessionId, problems[0] ?? "check failed");
+      return {
+        ok: false,
+        text: [
+          "The batch was imported but its check FAILED, so Bochica stops changing parts in this session.",
+          ...problems.slice(0, 20).map((p) => `- ${p}`),
+          "Tell the user what went wrong.",
+          ...restore,
+        ].join("\n"),
+      };
+    }
+    return {
+      ok: true,
+      text: `Changed ${expected.size} parts (${changes.length} fields); the check passed: only those fields changed and the database has the same number of entries. Backup of the database before this session's first change: ${backup}`,
     };
   }
 
@@ -512,6 +576,206 @@ export class PartsService {
     const nested = json?.["results"] as Record<string, unknown> | undefined;
     const value = nested?.["count"] ?? json?.["count"];
     return typeof value === "number" ? value : undefined;
+  }
+
+  /** Exports the parts and translates what is missing, without writing anything. */
+  private async prepareTranslation(
+    context: PartsContext,
+    translate: Translate,
+    input: unknown,
+    signal: AbortSignal,
+  ): Promise<TranslationPlan | string> {
+    const target = eplanLanguageCode(stringField(input, "targetLanguage") ?? "");
+    if (!target) return "Say which language to translate into, e.g. de_DE.";
+    const sourceText = stringField(input, "sourceLanguage");
+    const source = sourceText ? eplanLanguageCode(sourceText) : eplanLanguage(context.language);
+    if (!source) return `Unknown source language ${sourceText ?? ""}.`;
+    if (source === target) return "The source and target languages are the same.";
+    const partNumbers = strings(input, "partNumbers");
+    const document = await this.exportDocument(
+      context,
+      partNumbers && partNumbers.length > 0 ? partNumbers : ["*"],
+      signal,
+    );
+    const pending = pendingTexts(
+      document.parts.map((p) => ({
+        partNumber: p.record.partNumber,
+        value: partAttributes(p.raw).get(FIX_FIELDS.description),
+      })),
+      source,
+      target,
+    );
+    // At most one card's worth of parts per call; the rest waits for the next call.
+    const now: typeof pending = [];
+    let parts = 0;
+    for (const entry of pending) {
+      if (parts + entry.partNumbers.length > MAX_TRANSLATE && now.length > 0) break;
+      now.push(entry);
+      parts += entry.partNumbers.length;
+    }
+    const total = pending.reduce((n, entry) => n + entry.partNumbers.length, 0);
+    const result = await translateTexts(
+      now.map((entry) => entry.text),
+      {
+        translate,
+        cache: new TranslationCache(join(this.deps.workRoot, "translations.json")),
+        source,
+        target,
+        glossary: glossaryIn(input),
+        signal,
+      },
+    );
+    const changes: Change[] = [];
+    const sources = new Map<string, string>();
+    for (const entry of now) {
+      const translation = result.translated.get(entry.text);
+      if (translation === undefined) continue;
+      for (const partNumber of entry.partNumbers) {
+        changes.push({ partNumber, field: "description", value: translation, language: target });
+        sources.set(partNumber, entry.text);
+      }
+    }
+    return {
+      source,
+      target,
+      document,
+      changes,
+      sources,
+      rejected: result.rejected,
+      cached: result.cached,
+      modelCalls: result.modelCalls,
+      remaining: total - parts,
+    };
+  }
+
+  private translateTool(context: PartsContext, translate: Translate): AgentTool {
+    const key = (input: unknown) => `${context.sessionId}\u0000${JSON.stringify(input)}`;
+    const plan = async (input: unknown, signal: AbortSignal) => {
+      const cached = this.translations.get(key(input));
+      this.translations.delete(key(input));
+      return cached && Date.now() - cached.at < PREVIEW_TTL_MS
+        ? cached.plan
+        : this.prepareTranslation(context, translate, input, signal);
+    };
+    return {
+      name: "bochica__parts_translate",
+      server: "bochica",
+      tool: "parts_translate",
+      description: [
+        "Translates the part descriptions (22009) of the EPLAN parts database into another language and writes them,",
+        `at most ${MAX_TRANSLATE} parts per call. Bochica exports the parts, translates each text that is missing once,`,
+        "checks every translation (numbers, units, codes and glossary terms kept) and keeps a cache, so call it again to continue.",
+        "The user sees source and translation as a table and approves; the database is backed up first and checked after.",
+        "targetLanguage and sourceLanguage are EPLAN codes (de_DE); sourceLanguage defaults to the user's language.",
+        "Narrow it with partNumbers; add glossary terms the user gives you.",
+      ].join(" "),
+      inputSchema: {
+        type: "object",
+        properties: {
+          targetLanguage: { type: "string", description: "e.g. de_DE" },
+          sourceLanguage: { type: "string", description: "e.g. en_US" },
+          partNumbers: { type: "array", items: { type: "string" }, maxItems: MAX_TRANSLATE },
+          glossary: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { source: { type: "string" }, target: { type: "string" } },
+              required: ["source", "target"],
+            },
+          },
+        },
+        required: ["targetLanguage"],
+      },
+      approval: "ask",
+      assess: () => {
+        const halted = this.halted.get(context.sessionId);
+        return halted
+          ? {
+              block: "parts-halted",
+              reason: `An earlier batch in this session failed its check (${halted}), so no more changes are made here.`,
+            }
+          : { risks: [] };
+      },
+      preview: async (input, signal): Promise<PartsFixPreview | undefined> => {
+        const prepared = await this.prepareTranslation(context, translate, input, signal);
+        if (typeof prepared === "string") return undefined;
+        this.translations.set(key(input), { plan: prepared, at: Date.now() });
+        return {
+          kind: "parts-fix",
+          parts: prepared.sources.size,
+          rows: prepared.changes.map((change) => ({
+            partNumber: change.partNumber,
+            field: `description ${prepared.target}`,
+            current: prepared.sources.get(change.partNumber) ?? "",
+            value: change.value,
+          })),
+        };
+      },
+      execute: async (input, signal) => {
+        const prepared = await plan(input, signal);
+        if (typeof prepared === "string") return { ok: false, text: prepared };
+        const rejected =
+          prepared.rejected.length > 0
+            ? [
+                `Not translated (${prepared.rejected.length}; the translation failed its check):`,
+                ...prepared.rejected.slice(0, 20).map((r) => `- "${r.text}": ${r.reason}`),
+              ]
+            : [];
+        const more =
+          prepared.remaining > 0
+            ? [
+                `${prepared.remaining} more parts still need ${prepared.target}: call parts_translate again.`,
+              ]
+            : [];
+        if (prepared.changes.length === 0) {
+          return {
+            ok: prepared.rejected.length === 0,
+            text: [
+              prepared.rejected.length === 0
+                ? `Every part that has a ${prepared.source} description already has one in ${prepared.target}. Nothing to translate.`
+                : "Nothing was written.",
+              ...rejected,
+              ...more,
+            ].join("\n"),
+          };
+        }
+        const numbers = [...new Set(prepared.changes.map((c) => c.partNumber))];
+        const written: string[] = [];
+        for (let i = 0; i < numbers.length; i += MAX_BATCH) {
+          const chunk = new Set(numbers.slice(i, i + MAX_BATCH));
+          // oxlint-disable-next-line no-await-in-loop -- batches go one after another, each checked
+          const result = await this.applyChanges(
+            context,
+            prepared.document,
+            prepared.changes.filter((c) => chunk.has(c.partNumber)),
+            prepared.target,
+            signal,
+          );
+          if (!result.ok) {
+            return {
+              ok: false,
+              text: [
+                written.length > 0
+                  ? `${written.length} parts were translated and checked before this batch.`
+                  : "",
+                result.text,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+            };
+          }
+          written.push(...chunk);
+        }
+        return {
+          ok: true,
+          text: [
+            `Translated the descriptions of ${written.length} parts from ${prepared.source} into ${prepared.target} and checked them (${prepared.cached} texts from the cache, ${prepared.modelCalls} model calls).`,
+            ...rejected,
+            ...more,
+          ].join("\n"),
+        };
+      },
+    };
   }
 
   private lookupTool(context: PartsContext): AgentTool {

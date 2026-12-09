@@ -26,7 +26,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > a fourth mode, Local, for a small model on the user's PC: at most 20 tools, a short prompt,
 > earlier compaction, shorter tool output, a 200k token cap per task, the loaded context of
 > Ollama and LM Studio models, and hardware tiers in Settings. S19 (in progress): `bun run eval`
-> scores a model on 45 Local mode tasks against a fake EPLAN with made-up data.
+> scores a model on Local mode tasks against a fake EPLAN with made-up data. S20 (in progress):
+> `parts_translate` translates part descriptions, the model only translating (`packages/workflows`).
 > eplan-mcp is pinned to v2.0.0, the C# script host (eplan-mcp#84). S16 (macros) and
 > S17 (PDF to schematic) are paused and go last, as the most complex work.
 
@@ -121,6 +122,7 @@ apps/desktop/              Electron app, built with electron-vite
 packages/shared/           Zod schemas and IPC types shared by main and renderer
 packages/agent/            agent loop, tools, skills, subagents, permissions (no Electron)
 packages/eplan/            default EPLAN MCP/skill config and management of its Python runtime
+packages/workflows/        deterministic workflows: the app does the job, the model fills in text
 components.lock.json       pinned versions of the EPLAN components (see "Updates")
 ```
 
@@ -295,7 +297,10 @@ How the pieces fit:
   card's table; a full export to `userData\backups\parts` before a session's first batch; a mode
   1 import, then a smoke test that stops the session's batches on any difference) and
   `bochica__parts_lookup` (the portal by part number, macros found under `$(MD_MACROS)`). The
-  workflow is the bundled `parts-doctor` skill. A tool result can carry a `card` (`ToolCard`,
+  workflow is the bundled `parts-doctor` skill. `bochica__parts_translate` (S20, Tasks and Local)
+  translates descriptions missing in a language: `@bochica/workflows` gathers, batches, checks and
+  caches (`userData\parts\translations.json`), the turn's model translates (`completeText`),
+  and `PartsService.applyChanges` writes, the same batch writer as `parts_fix`. A tool result can carry a `card` (`ToolCard`,
   shown after its call) and an approval a `preview` (`ApprovalPreview`, from
   `AgentTool.preview`). `ChatSendRequest.language` is the app's language, for what Bochica
   writes into EPLAN. Only the Data Portal's documented API and the add-in's actions are used,

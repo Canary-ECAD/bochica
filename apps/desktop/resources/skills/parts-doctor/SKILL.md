@@ -1,6 +1,6 @@
 ---
 name: parts-doctor
-description: Check and repair the EPLAN parts database. Use when the user asks what is missing or wrong in their parts (ERP numbers, manufacturers, descriptions, schematic macros, pictures, function templates), wants those gaps filled, or wants parts looked up on the EPLAN Data Portal. Works in Tasks mode with Bochica's parts_report, parts_fix and parts_lookup tools.
+description: Check and repair the EPLAN parts database. Use when the user asks what is missing or wrong in their parts (ERP numbers, manufacturers, descriptions, schematic macros, pictures, function templates), wants those gaps filled, wants parts looked up on the EPLAN Data Portal, or wants part descriptions translated. Works in Tasks and Local mode with Bochica's parts_report, parts_fix, parts_lookup and parts_translate tools.
 ---
 
 # Parts database doctor
@@ -20,6 +20,14 @@ counting and the writing; you explain, propose and ask. Never guess what a tool 
 - `parts_fix`: fills fields in, at most 100 parts per batch. The user sees the batch as a table
   and approves it. Fields: `erp` (22056), `manufacturer` (22007, EPLAN's short name),
   `description` (22009), `schematicMacro` (22145), `picture` (22045).
+- `parts_translate`: translates the descriptions (22009) that are missing in a language, at most
+  500 parts per call. Bochica translates each different text once, checks every translation
+  (numbers, units, codes and glossary terms kept), shows source and translation as a table for
+  the user to approve, then writes with the same backup and check as `parts_fix`. Give
+  `targetLanguage` (an EPLAN code such as `de_DE`), `sourceLanguage` when the descriptions are
+  not in the user's language, and `glossary` with any terms the user wants translated a fixed
+  way. If it says more parts are left, call it again: translations already made are cached.
+  Texts it rejects are listed with the reason; offer to fill those in with `parts_fix`.
 - `eplan_dataportal_add_to_download_list`: queues parts in the Data Portal download list of the
   user's EPLAN, with EPLAN's own sign-in. It needs the portal's part number and id, which
   `parts_lookup` gives. The user then downloads the list in EPLAN; you cannot.

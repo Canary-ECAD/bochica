@@ -6,6 +6,7 @@ import {
   checkPath,
   compactAtFor,
   compactConversation,
+  completeText,
   contextUsage,
   contextWindowFor,
   createModel,
@@ -139,6 +140,7 @@ export class ChatService {
             sessionId: request.sessionId,
             folder,
             language: request.language ?? "en",
+            translate: (system, prompt, signal) => completeText(model, system, prompt, signal),
           })
         : [];
     // Local mode is for a small model: only its short list, no skills, files, task list or helpers.

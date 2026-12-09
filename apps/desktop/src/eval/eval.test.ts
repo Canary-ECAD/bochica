@@ -110,6 +110,7 @@ describe("tasks", () => {
       "parts_report",
       "parts_fix",
       "parts_lookup",
+      "parts_translate",
     ]);
     for (const t of TASKS) {
       for (const expected of t.calls ?? [])

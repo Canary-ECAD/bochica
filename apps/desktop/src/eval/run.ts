@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type Approver,
+  completeText,
   type createModel,
   McpManager,
   readOnlyPolicy,
@@ -107,7 +108,12 @@ export async function runTask(
   });
   const tools = localModeTools(
     manager.tools(),
-    parts.tools({ sessionId: task.id, folder: root, language }),
+    parts.tools({
+      sessionId: task.id,
+      folder: root,
+      language,
+      translate: (system, prompt, signal) => completeText(model, system, prompt, signal),
+    }),
   );
   const approve: Approver = async () => (task.deny ? "deny" : "allow");
   const calls = new Map<string, RecordedCall>();

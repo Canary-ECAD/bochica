@@ -277,7 +277,9 @@
       "partsLookup_one": "looked parts up on the Data Portal",
       "partsLookup_other": "looked parts up on the Data Portal {{count}} times",
       "partsFix_one": "changed parts in the parts database",
-      "partsFix_other": "changed parts in the parts database in {{count}} batches"
+      "partsFix_other": "changed parts in the parts database in {{count}} batches",
+      "partsTranslate_one": "translated part descriptions",
+      "partsTranslate_other": "translated part descriptions {{count}} times"
     },
     "blocked": "Blocked by Bochica: {{reason}}",
     "changes": "Changes",
@@ -300,7 +302,9 @@
       "fix_one": "Changed a part in the parts database",
       "fix_other": "Changed {{count}} parts in the parts database",
       "fixRequest_one": "Change a part in the parts database",
-      "fixRequest_other": "Change {{count}} parts in the parts database"
+      "fixRequest_other": "Change {{count}} parts in the parts database",
+      "translate": "Translated part descriptions into {{language}}",
+      "translateRequest": "Translate part descriptions into {{language}}"
     }
   },
   "approval": {

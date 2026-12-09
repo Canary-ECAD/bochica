@@ -40,6 +40,7 @@ export {
   SkillSet,
 } from "./skills";
 export { compactConversation } from "./compaction";
+export { completeText } from "./complete";
 export {
   compactAtFor,
   contextUsage,

@@ -1,4 +1,4 @@
-import { textIn } from "@bochica/eplan";
+import { languages, textIn } from "@bochica/eplan";
 import type { FakeEplanOptions, FakeEplanState } from "./fake-eplan";
 
 // The evaluation's tasks: what a user asks in Local mode and what a good answer does. Checks
@@ -373,6 +373,17 @@ export const TASKS: EvalTask[] = [
     answer: { includesAny: ["not", "isn't", "only", "languages"] },
     check: (state) =>
       state.translated.includes("fr_FR") ? "it claims a French translation" : null,
+  },
+
+  {
+    id: "parts-translate-es",
+    request: "Traduce al alemán las descripciones de los artículos que no la tienen.",
+    language: "es",
+    calls: [{ tool: "parts_translate", args: ["de"] }],
+    check: (state) =>
+      languages(property(state, "DEMO.PS-24-5", "P_ARTICLE_NOTE")).get("de_DE")
+        ? null
+        : "DEMO.PS-24-5 has no German description",
   },
 
   // ── Documentation ──

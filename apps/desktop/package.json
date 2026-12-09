@@ -22,6 +22,7 @@
     "@bochica/agent": "workspace:*",
     "@bochica/eplan": "workspace:*",
     "@bochica/shared": "workspace:*",
+    "@bochica/workflows": "workspace:*",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query": "5.105.0",

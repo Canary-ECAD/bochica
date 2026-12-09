@@ -68,7 +68,7 @@ const drawingReads = new Set([
 
 /**
  * Local mode shows a small model at most this many tools in all: eplan-mcp's, the docs search
- * and the parts doctor's. Slot 20 is kept for the parts translator (S20).
+ * and the parts doctor's, the parts translator (S20) included.
  */
 export const LOCAL_MODE_MAX_TOOLS = 20;
 
@@ -99,8 +99,13 @@ export const localMcpTools: Readonly<Record<string, readonly string[]>> = {
   "eplan-docs-2027": ["eplan2027_search"],
 };
 
-/** The parts doctor's tools (server `bochica`) in Local mode. */
-export const localPartsTools: readonly string[] = ["parts_report", "parts_fix", "parts_lookup"];
+/** The parts doctor's tools (server `bochica`) in Local mode, the translator (S20) the 20th. */
+export const localPartsTools: readonly string[] = [
+  "parts_report",
+  "parts_fix",
+  "parts_lookup",
+  "parts_translate",
+];
 
 /**
  * Tools no mode gets, each group with its reason. They are listed by the pinned server but don't

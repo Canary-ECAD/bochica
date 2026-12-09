@@ -20,6 +20,7 @@
         "@bochica/agent": "workspace:*",
         "@bochica/eplan": "workspace:*",
         "@bochica/shared": "workspace:*",
+        "@bochica/workflows": "workspace:*",
         "@tailwindcss/typography": "0.5.20",
         "@tailwindcss/vite": "4.3.3",
         "@tanstack/react-query": "5.105.0",
@@ -84,6 +85,13 @@
       "version": "0.1.0",
       "dependencies": {
         "zod": "4.6.7",
+      },
+    },
+    "packages/workflows": {
+      "name": "@bochica/workflows",
+      "version": "0.1.0",
+      "dependencies": {
+        "@bochica/eplan": "workspace:*",
       },
     },
   },
@@ -170,6 +178,8 @@
     "@bochica/eplan": ["@bochica/eplan@workspace:packages/eplan"],
 
     "@bochica/shared": ["@bochica/shared@workspace:packages/shared"],
+
+    "@bochica/workflows": ["@bochica/workflows@workspace:packages/workflows"],
 
     "@electron-internal/extract-zip": ["@electron-internal/extract-zip@1.0.6", "", {}, "sha512-/aQLgFDdCSnwChfUwqekSmE1q2dCTzhUy5saIHBb5vyYn5LzWaKPaIz1wM0lDMCZYBoIG4svJNvAJb6vkI8BuA=="],
 

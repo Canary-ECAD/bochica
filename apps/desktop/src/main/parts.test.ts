@@ -11,7 +11,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentTool } from "@bochica/agent";
-import { type Fetch, parsePartsDocument, type PartsDocument, updateDocument } from "@bochica/eplan";
+import {
+  type Fetch,
+  languages,
+  partAttributes,
+  parsePartsDocument,
+  type PartsDocument,
+  updateDocument,
+} from "@bochica/eplan";
 import { type CallEplan, macroValue, parseChanges, PartsService } from "./parts";
 
 const sample = join(import.meta.dir, "../../../../packages/eplan/src/fixtures/parts-sample.xml");
@@ -337,5 +344,78 @@ describe("parts_lookup", () => {
 
   test("macro paths are stored relative to $(MD_MACROS)", () => {
     expect(macroValue("Demo/CT-100.ema")).toBe("$(MD_MACROS)\\Demo\\CT-100.ema");
+  });
+});
+
+/** A part's German description in a database. */
+const germanOf = (db: PartsDocument, partNumber: string) =>
+  languages(
+    partAttributes(db.parts.find((p) => p.record.partNumber === partNumber)?.raw ?? "").get(
+      "P_ARTICLE_NOTE",
+    ),
+  ).get("de_DE");
+
+describe("parts_translate", () => {
+  const german: Record<string, string> = {
+    "Contactor 3 kW & 1 NO": "Schütz 3 kW & 1 S",
+    "Old contactor": "Altes Schütz",
+  };
+  function translator(calls: string[]) {
+    return async (_system: string, prompt: string) => {
+      calls.push(prompt);
+      const texts = prompt.split("\n").map((line) => line.replace(/^\d+\. /, ""));
+      // The two-line text gets no translation: it must be rejected, not written.
+      return JSON.stringify(Object.fromEntries(texts.map((t, i) => [i + 1, german[t] ?? ""])));
+    };
+  }
+  function translateService(eplan: ReturnType<typeof fakeEplan>, calls: string[]) {
+    const root = tempDir();
+    const parts = new PartsService({
+      call: eplan.call,
+      workRoot: join(root, "parts"),
+      backupRoot: join(root, "backups"),
+      fetch: async () => new Response("", { status: 500 }),
+    });
+    const context = { sessionId: "s1", folder: join(root, "work"), language: "en" };
+    const tools = parts.tools({ ...context, translate: translator(calls) });
+    return {
+      tool: tools.find((t) => t.tool === "parts_translate") as AgentTool,
+      withoutModel: parts.tools(context).map((t) => t.tool),
+    };
+  }
+
+  test("previews the table, writes only checked translations, and keeps the rest", async () => {
+    const eplan = fakeEplan();
+    const calls: string[] = [];
+    const { tool, withoutModel } = translateService(eplan, calls);
+    expect(withoutModel).not.toContain("parts_translate");
+    const input = { targetLanguage: "German" };
+    const preview = (await tool.preview?.(input, signal)) as {
+      rows: Array<{ partNumber: string; current: string; value: string }>;
+    };
+    expect(preview.rows).toEqual([
+      expect.objectContaining({ partNumber: "DEMO.CT-100", value: "Schütz 3 kW & 1 S" }),
+      expect.objectContaining({ partNumber: "DEMO.CT-300", current: "Old contactor" }),
+    ]);
+    const result = await tool.execute(input, signal);
+    expect(result.ok).toBe(true);
+    expect(result.text).toContain("Translated the descriptions of 2 parts from en_US into de_DE");
+    expect(result.text).toContain("Not translated (1");
+    // The preview's translations were reused: one model call in all.
+    expect(calls).toHaveLength(1);
+    expect(germanOf(eplan.db(), "DEMO.CT-100")).toBe("Schütz 3 kW & 1 S");
+    expect(germanOf(eplan.db(), "DEMO.CT-300")).toBe("Altes Schütz");
+    // Other languages stay as they were.
+    expect(eplan.db().parts.find((p) => p.record.partNumber === "DEMO.CT-300")?.raw).toContain(
+      "es_ES@Contactor antiguo;",
+    );
+  });
+
+  test("an unknown language is refused before anything is exported", async () => {
+    const eplan = fakeEplan();
+    const { tool } = translateService(eplan, []);
+    const result = await tool.execute({ targetLanguage: "Klingon" }, signal);
+    expect(result).toMatchObject({ ok: false });
+    expect(eplan.calls).toEqual([]);
   });
 });
