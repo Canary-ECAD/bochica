@@ -61,6 +61,28 @@ function show(event: TurnEvent): void {
   if (event.type === "turn-end") console.log(`      ■ ${event.reason}`);
 }
 
+/** Writes every result so far as JSON: after each task, so a long run cut short keeps its work. */
+function save(file: string): void {
+  writeFileSync(
+    file,
+    `${JSON.stringify(
+      {
+        provider,
+        model: modelId,
+        date: new Date().toISOString().slice(0, 10),
+        repeat,
+        totals: totals(results),
+        results: results.map(({ answer, ...rest }) => ({
+          ...rest,
+          answer: answer.slice(0, 2_000),
+        })),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
+
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const results: TaskResult[] = [];
 console.log(`${provider} / ${modelId}: ${tasks.length} tasks${repeat > 1 ? ` × ${repeat}` : ""}\n`);
@@ -69,6 +91,7 @@ for (let round = 0; round < repeat; round++) {
     // oxlint-disable-next-line no-await-in-loop -- one task at a time: a local model runs one call
     const result = await runTask(task, model, values.verbose ? show : undefined);
     results.push(result);
+    if (values.out) save(values.out);
     const row = [
       result.passed ? "PASS" : "FAIL",
       task.id.padEnd(28),
@@ -95,23 +118,6 @@ console.log(
 );
 
 if (values.out) {
-  writeFileSync(
-    values.out,
-    `${JSON.stringify(
-      {
-        provider,
-        model: modelId,
-        date: new Date().toISOString().slice(0, 10),
-        repeat,
-        totals: sum,
-        results: results.map(({ answer, ...rest }) => ({
-          ...rest,
-          answer: answer.slice(0, 2_000),
-        })),
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  save(values.out);
   console.log(`\nwrote ${values.out}`);
 }

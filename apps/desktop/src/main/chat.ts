@@ -17,6 +17,7 @@ import {
   type McpManager,
   planModeTools,
   redactSecrets,
+  retryEmptyReplies,
   runTurn,
   type SkillSet,
   subagentTool,
@@ -266,7 +267,9 @@ export class ChatService {
     void (async () => {
       await started;
       try {
-        const model = createModel(request.provider, pool, request.model, this.claudeCode.run());
+        const created = createModel(request.provider, pool, request.model, this.claudeCode.run());
+        // Small local models sometimes reply with nothing; Local mode asks them once more.
+        const model = request.mode === "local" ? retryEmptyReplies(created) : created;
         const approve = this.approvals.approverFor(
           request.sessionId,
           request.turnId,

@@ -50,6 +50,7 @@ export {
   total,
 } from "./context";
 export { subagentTool } from "./subagent";
+export { retryEmptyReplies } from "./nudge";
 export { planModeTools } from "./plan";
 export { judgeCommand } from "./smart-approval";
 export { todoTool } from "./todos";

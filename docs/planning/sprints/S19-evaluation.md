@@ -81,9 +81,12 @@ kept in the repository; they decide S21 (retrieval) and S23 (training).
   usage on a stream until `includeUsage` was set: S18's token cap could never trip and the
   context ring guessed. Fixed in `models.ts`.
 - A first run on this Linux PC (CPU only) with qwen3:1.7b in Ollama showed a failure the app
-  should handle: the model sometimes only "thinks" and ends its turn with no text and no tool
-  call, so the user would see an empty answer. Candidate fix for S18/S21: when a Local mode turn
-  ends empty, nudge the model once ("Answer the user or call a tool").
+  should handle: the model often only "thinks" and ends its call with no text and no tool call,
+  so the user would see an empty answer (9 of the first 14 tasks). Ollama streams tool calls
+  correctly (checked on the raw SSE); it is the model. `retryEmptyReplies` (`agent/src/nudge.ts`)
+  now asks once more with a one-line reminder when a call comes back empty, in Local mode and in
+  the eval; a retried call counts as two model calls and both calls' tokens. A 1.7B model still
+  often replies empty twice: below the Light tier, as expected.
 - `eval.md` explains loading the local model with a large enough context: the prompt and 19 tools
   take about 2,000 tokens.
 

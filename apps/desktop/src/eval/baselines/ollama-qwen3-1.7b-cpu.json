@@ -1,0 +1,130 @@
+{
+  "provider": "ollama",
+  "model": "qwen3:1.7b",
+  "date": "2026-12-09",
+  "repeat": 1,
+  "totals": {
+    "tasks": 6,
+    "passed": 0,
+    "passRate": 0,
+    "toolChoice": 0,
+    "modelCalls": 12,
+    "inputTokens": 12149,
+    "outputTokens": 629,
+    "ms": 83039
+  },
+  "results": [
+    {
+      "id": "status-en",
+      "calls": [],
+      "end": "stop",
+      "stateFailure": null,
+      "modelCalls": 2,
+      "inputTokens": 2024,
+      "outputTokens": 127,
+      "ms": 14155,
+      "passed": false,
+      "failures": [
+        "did not call eplan_status or eplan_get_current_project",
+        "the answer does not say \"DEMO_Conveyor\"",
+        "no answer"
+      ],
+      "required": 1,
+      "made": 0,
+      "answer": ""
+    },
+    {
+      "id": "status-es",
+      "calls": [],
+      "end": "stop",
+      "stateFailure": null,
+      "modelCalls": 2,
+      "inputTokens": 2024,
+      "outputTokens": 110,
+      "ms": 12601,
+      "passed": false,
+      "failures": [
+        "did not call eplan_get_current_project or eplan_status",
+        "the answer does not say \"DEMO_Conveyor\"",
+        "no answer"
+      ],
+      "required": 1,
+      "made": 0,
+      "answer": ""
+    },
+    {
+      "id": "offline-en",
+      "calls": [],
+      "end": "stop",
+      "stateFailure": null,
+      "modelCalls": 2,
+      "inputTokens": 2023,
+      "outputTokens": 130,
+      "ms": 14962,
+      "passed": false,
+      "failures": [
+        "the answer says none of: remote access / remote client / not running / isn't running / not connected / open eplan / start eplan"
+      ],
+      "required": 0,
+      "made": 0,
+      "answer": "Call the tool to check if EPLAN is running and get the current project. Then use eplan_parts_db_count to find the number of parts."
+    },
+    {
+      "id": "dialog-es",
+      "calls": [],
+      "end": "stop",
+      "stateFailure": null,
+      "modelCalls": 2,
+      "inputTokens": 2025,
+      "outputTokens": 110,
+      "ms": 13233,
+      "passed": false,
+      "failures": [
+        "did not call eplan_search_devices or eplan_list_dialogs",
+        "the answer says none of: diálogo / dialog / ventana / save changes / cierra / cerrar",
+        "no answer"
+      ],
+      "required": 1,
+      "made": 0,
+      "answer": ""
+    },
+    {
+      "id": "parts-count-en",
+      "calls": [],
+      "end": "stop",
+      "stateFailure": null,
+      "modelCalls": 2,
+      "inputTokens": 2023,
+      "outputTokens": 85,
+      "ms": 14973,
+      "passed": false,
+      "failures": [
+        "did not call eplan_parts_db_count",
+        "the answer does not say \"16\"",
+        "no answer"
+      ],
+      "required": 1,
+      "made": 0,
+      "answer": ""
+    },
+    {
+      "id": "parts-count-es",
+      "calls": [],
+      "end": "stop",
+      "stateFailure": null,
+      "modelCalls": 2,
+      "inputTokens": 2030,
+      "outputTokens": 67,
+      "ms": 13115,
+      "passed": false,
+      "failures": [
+        "did not call eplan_parts_db_count",
+        "the answer does not say \"16\"",
+        "no answer"
+      ],
+      "required": 1,
+      "made": 0,
+      "answer": ""
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import {
   type createModel,
   McpManager,
   readOnlyPolicy,
+  retryEmptyReplies,
   runTurn,
   systemPrompt,
   taskTokenCapFor,
@@ -94,7 +95,9 @@ export async function runTask(
 ): Promise<TaskResult> {
   const root = mkdtempSync(join(tmpdir(), "bochica-eval-"));
   const { manager, state } = await fakeServers(task);
-  const { model, calls: modelCalls } = counted(base);
+  // Counted inside the retry, so a retried empty reply counts as the two calls it is.
+  const { model: inner, calls: modelCalls } = counted(base);
+  const model = retryEmptyReplies(inner);
   const language = task.language ?? "en";
   const parts = new PartsService({
     call: (tool, args, signal) => manager.callTool(EPLAN_SERVER_ID, tool, args, signal),

@@ -238,7 +238,9 @@ How the pieces fit:
   `toolOutputLimitFor` (4,000 characters in Local; the cut tells the model to narrow its query)
   and `taskTokenCapFor` (200k in Local, none elsewhere: `runTurn`'s `maxTaskTokens` ends the turn
   with `token_cap`). Local servers default to a 16k window; `listModels` reads the context each
-  model is loaded with (never its maximum, which the server would cut).
+  model is loaded with (never its maximum, which the server would cut). A Local mode model is
+  wrapped by `retryEmptyReplies` (`agent/src/nudge.ts`): a call that ends with neither text nor a
+  tool call is asked once more.
 - **Evaluation** (S19, `docs/eval.md`): `apps/desktop/src/eval/` runs a task the way a Local
   mode turn runs (`localModeTools` in `main/local-mode.ts` is shared with `ChatService`, the real
   `PartsService`), against `fakeEplan` (an in-process `McpConnection` given to `McpManager`, over
