@@ -7,6 +7,9 @@ import { useTranslation } from "react-i18next";
 
 const tiers = ["light", "recommended", "cloud"] as const;
 
+/** Below this, Local mode's prompt and tools leave too little room for the conversation. */
+const SMALL_CONTEXT = 8_192;
+
 /** The Light / Recommended / Cloud tiers, as plain guidance; no model is picked for the user. */
 export function LocalTiers() {
   const { t } = useTranslation();
@@ -49,13 +52,18 @@ export function LocalModels({ provider }: { provider: Provider }) {
   return (
     <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
       {models.data.map((model) => (
-        <li key={model.id} className="flex justify-between gap-4">
-          <span className="truncate text-foreground">{model.label}</span>
-          <span className="shrink-0 tabular-nums">
-            {model.contextWindow
-              ? t("local.loaded", { tokens: model.contextWindow.toLocaleString(i18n.language) })
-              : t("local.notReported")}
-          </span>
+        <li key={model.id} className="flex flex-col">
+          <div className="flex justify-between gap-4">
+            <span className="truncate text-foreground">{model.label}</span>
+            <span className="shrink-0 tabular-nums">
+              {model.contextWindow
+                ? t("local.loaded", { tokens: model.contextWindow.toLocaleString(i18n.language) })
+                : t("local.notReported")}
+            </span>
+          </div>
+          {model.contextWindow !== undefined && model.contextWindow < SMALL_CONTEXT && (
+            <span className="text-destructive">{t(`local.tooSmall.${provider.id}`)}</span>
+          )}
         </li>
       ))}
     </ul>

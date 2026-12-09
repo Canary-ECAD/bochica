@@ -11,6 +11,7 @@ import {
   McpServerList,
   ModelList,
   Onboarding,
+  Privacy,
   Permissions,
   RewindPreview,
   RewindResult,
@@ -129,6 +130,12 @@ const api: BochicaApi = {
     remove: async (id) => SkillList.parse(await ipcRenderer.invoke(ipcChannels.skillsRemove, id)),
     setEnabled: async (request) =>
       SkillList.parse(await ipcRenderer.invoke(ipcChannels.skillsSetEnabled, request)),
+  },
+  privacy: {
+    get: async () => Privacy.parse(await ipcRenderer.invoke(ipcChannels.privacyGet)),
+    set: async (privacy) => {
+      await ipcRenderer.invoke(ipcChannels.privacySet, Privacy.parse(privacy));
+    },
   },
   onboarding: {
     get: async () => Onboarding.parse(await ipcRenderer.invoke(ipcChannels.onboardingGet)),

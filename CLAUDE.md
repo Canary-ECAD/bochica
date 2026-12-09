@@ -28,6 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > Ollama and LM Studio models, and hardware tiers in Settings. S19 (in progress): `bun run eval`
 > scores a model on Local mode tasks against a fake EPLAN with made-up data. S20 (in progress):
 > `parts_translate` translates part descriptions, the model only translating (`packages/workflows`).
+> S22 (in progress): a Strict privacy switch turns off every call that leaves the computer.
 > eplan-mcp is pinned to v2.0.0, the C# script host (eplan-mcp#84). S16 (macros) and
 > S17 (PDF to schematic) are paused and go last, as the most complex work.
 
@@ -312,6 +313,12 @@ How the pieces fit:
 - **First-run guide:** `components/welcome.tsx`, rendered by `AppShell` instead of the app while
   `onboarding:get` says not done (`settings.json` `onboarded`, or unset and no key yet). It reuses
   `ProviderCard` and `EplanStatusDetails`; Settings → General shows it again.
+- **Strict privacy** (S22): `settings.json` `strictPrivacy`, IPC `privacy:get|set`. Main
+  enforces it at each use: `models:list` is empty for providers not on this computer and
+  `ChatService.send` refuses them (`strict_privacy`); `McpService.apply` turns the HTTP servers
+  off; `ChatService.offline` drops tools that go online (`parts_lookup`, `eplan_dataportal_*`);
+  the parts doctor's `fetch` refuses; automatic update checks stop. A new feature that calls the
+  internet must check it too. The renderer shows `PrivacySettings` and the sidebar `PrivacyBadge`.
 - **i18n:** strings live in `src/renderer/src/i18n/<lang>.json`; `en.json` is the reference and
   a test fails if another language has different keys. New language = new JSON + an entry in
   `supportedLanguages`.

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { DocsSettings } from "@/components/docs-settings";
 import { LocalTiers } from "@/components/local-models";
 import { PermissionsSettings } from "@/components/permissions-settings";
+import { PrivacySettings } from "@/components/privacy-settings";
 import { ProviderSettings } from "@/components/provider-settings";
 import { SkillsSettings } from "@/components/skills-settings";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,11 @@ export function SettingsPage() {
           <h2 className="mb-1 text-sm font-medium">{t("local.title")}</h2>
           <p className="mb-4 text-sm text-muted-foreground">{t("local.description")}</p>
           <LocalTiers />
+        </section>
+
+        <section className="mb-10">
+          <h2 className="mb-1 text-sm font-medium">{t("privacy.title")}</h2>
+          <PrivacySettings />
         </section>
 
         <section className="mb-10">

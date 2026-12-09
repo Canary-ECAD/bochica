@@ -45,6 +45,7 @@ export {
   ModelInfo,
   ModelList,
   Onboarding,
+  Privacy,
   PartsFixPreview,
   PartsReport,
   PartsSeverity,

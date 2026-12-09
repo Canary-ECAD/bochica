@@ -81,6 +81,16 @@ export interface ChatDeps {
   logger: Logger;
   /** Tools that don't come from MCP servers (e.g. the dev-only approval test tool). */
   extraTools?: AgentTool[];
+  /** Strict privacy (S22): only models on this computer, no tool that goes online. */
+  strictPrivacy?: () => boolean;
+}
+
+/** Tools that reach the internet: left out under strict privacy. */
+function goesOnline(tool: AgentTool): boolean {
+  return (
+    (tool.server === "bochica" && tool.tool === "parts_lookup") ||
+    (tool.server === EPLAN_SERVER_ID && tool.tool.startsWith("eplan_dataportal_"))
+  );
 }
 
 /** Runs chat turns in the main process and streams their events to the window that asked. */
@@ -102,6 +112,7 @@ export class ChatService {
   private readonly parts: PartsService | undefined;
   private readonly logger: Logger;
   private readonly extraTools: AgentTool[];
+  private readonly strictPrivacy: () => boolean;
 
   constructor(deps: ChatDeps) {
     this.credentials = deps.credentials;
@@ -117,6 +128,7 @@ export class ChatService {
     this.parts = deps.parts;
     this.logger = deps.logger;
     this.extraTools = deps.extraTools ?? [];
+    this.strictPrivacy = deps.strictPrivacy ?? (() => false);
   }
 
   /**
@@ -145,7 +157,7 @@ export class ChatService {
         : [];
     // Local mode is for a small model: only its short list, no skills, files, task list or helpers.
     if (mode === "local") {
-      const tools = localModeTools(this.mcp.tools(), parts);
+      const tools = this.offline(localModeTools(this.mcp.tools(), parts));
       return plan ? planModeTools(tools) : tools;
     }
     const mcpTools = this.mcp
@@ -162,7 +174,13 @@ export class ChatService {
     const files = builtin.length > 0 ? `The user's working folder is ${folder}.` : undefined;
     const helper = subagentTool({ model, tools: own, ...(files ? { context: files } : {}) });
     const all = [...own, todoTool, helper];
-    return plan ? planModeTools(all) : all;
+    const allowed = this.offline(all);
+    return plan ? planModeTools(allowed) : allowed;
+  }
+
+  /** Under strict privacy, the tools minus those that go online. */
+  private offline(tools: AgentTool[]): AgentTool[] {
+    return this.strictPrivacy() ? tools.filter((tool) => !goesOnline(tool)) : tools;
   }
 
   /**
@@ -252,6 +270,16 @@ export class ChatService {
     void save(userMessage(request.userMessageId, question));
     const started = save(answer);
 
+    if (this.strictPrivacy() && getProvider(request.provider).auth !== "local") {
+      void started.then(() =>
+        emit({
+          type: "error",
+          code: "strict_privacy",
+          message: "Strict privacy is on: only models on this computer can be used.",
+        }),
+      );
+      return;
+    }
     const pool = poolFor(request.provider, this.credentials);
     if (pool === undefined) {
       void started.then(() =>

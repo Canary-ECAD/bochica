@@ -144,7 +144,8 @@
       "provider_unavailable": "The provider is having problems right now. Retry in a few minutes.",
       "network": "Couldn't connect. Check your internet connection and retry.",
       "unknown": "Something went wrong while answering. Retry, or open Details to see what happened.",
-      "quota": "The account behind this key has no credit left. Add credit, or another key in Settings."
+      "quota": "The account behind this key has no credit left. Add credit, or another key in Settings.",
+      "strict_privacy": "Strict privacy is on: only models on this computer can be used. Pick one in the model menu, or turn strict privacy off in Settings."
     }
   },
   "activity": {
@@ -367,7 +368,8 @@
         "name": "EPLAN EEC Pro 2026",
         "description": "Formulas, scripting, typicals and generation in EEC Pro."
       }
-    }
+    },
+    "strictOff": "Off while strict privacy is on."
   },
   "eplan": {
     "label": {
@@ -683,6 +685,24 @@
       }
     },
     "loaded": "Loaded with {{tokens}} tokens",
-    "notReported": "Not loaded: Bochica assumes 16k tokens"
+    "notReported": "Not loaded: Bochica assumes 16k tokens",
+    "tooSmall": {
+      "ollama": "Too small for Local mode: Bochica's instructions and tools take about 2,000 tokens. Start Ollama with OLLAMA_CONTEXT_LENGTH=16384.",
+      "lmstudio": "Too small for Local mode: Bochica's instructions and tools take about 2,000 tokens. Load the model again with a context length of 16384."
+    }
+  },
+  "privacy": {
+    "title": "Privacy",
+    "strict": "Strict privacy: nothing leaves this computer",
+    "description": "For work that must stay on this PC. Bochica then makes no call to the internet:",
+    "off": {
+      "models": "Only models on this computer (Ollama, LM Studio); cloud providers are not offered.",
+      "docs": "No online documentation search (the remote RAGs are off).",
+      "portal": "No Data Portal lookups.",
+      "updates": "No automatic update checks (you can still check by hand in Settings)."
+    },
+    "note": "EPLAN itself, and the programs it starts, are not affected.",
+    "badge": "Strict privacy",
+    "badgeTitle": "Nothing leaves this computer. Change it in Settings."
   }
 }

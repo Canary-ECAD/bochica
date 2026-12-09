@@ -9,6 +9,8 @@ const SettingsFile = z.object({
   skillsDisabled: z.array(z.string()).default([]),
   /** Whether the welcome guide was finished; unset in files from before it existed. */
   onboarded: z.boolean().optional(),
+  /** Strict privacy (S22): no call leaves the computer. */
+  strictPrivacy: z.boolean().default(false),
 });
 type Settings = z.infer<typeof SettingsFile>;
 
@@ -52,8 +54,22 @@ export class SettingsStore {
     this.persist();
   }
 
+  strictPrivacy(): boolean {
+    return this.settings.strictPrivacy;
+  }
+
+  setStrictPrivacy(strict: boolean): void {
+    this.settings = { ...this.settings, strictPrivacy: strict };
+    this.persist();
+  }
+
   private load(): Settings {
-    const empty: Settings = { version: 1, mcpEnabled: {}, skillsDisabled: [] };
+    const empty: Settings = {
+      version: 1,
+      mcpEnabled: {},
+      skillsDisabled: [],
+      strictPrivacy: false,
+    };
     if (!existsSync(this.file)) return empty;
     try {
       return SettingsFile.parse(JSON.parse(readFileSync(this.file, "utf8")));

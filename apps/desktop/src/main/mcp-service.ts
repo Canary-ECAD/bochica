@@ -84,7 +84,9 @@ export class McpService {
         id: server.id,
         ...(server.transport === "http" ? { url: server.url } : {}),
         required: server.required,
-        enabled: server.required || this.settings.isMcpEnabled(server.id),
+        enabled:
+          !(server.transport === "http" && this.settings.strictPrivacy()) &&
+          (server.required || this.settings.isMcpEnabled(server.id)),
         state: configured ? (state?.state ?? "disabled") : "not_configured",
         toolCount: state?.toolCount ?? 0,
         ...(state?.error ? { error: state.error } : {}),
@@ -100,11 +102,17 @@ export class McpService {
     this.apply();
   }
 
-  private apply(): void {
+  /** Connects and disconnects servers to match the settings; strict privacy turns the remote ones off. */
+  apply(): void {
+    const strict = this.settings.strictPrivacy();
     this.manager.configure(
       defaultMcpServers.flatMap((server) => {
         const config = toConfig(server, this.launch);
-        return config ? [{ config, enabled: this.settings.isMcpEnabled(server.id) }] : [];
+        if (!config) return [];
+        if (strict && config.transport === "http") {
+          return [{ config: { ...config, required: false }, enabled: false }];
+        }
+        return [{ config, enabled: this.settings.isMcpEnabled(server.id) }];
       }),
     );
   }

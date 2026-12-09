@@ -1,8 +1,9 @@
 # Roadmap
 
 **Active sprints:** [S18](sprints/S18-local-mode.md), the Local mode (code done, demo on Windows
-pending), [S19](sprints/S19-evaluation.md), the evaluation (code done, baselines pending), and
-[S20](sprints/S20-parts-translator.md), the parts translator (code done, to try on Windows).
+pending), [S19](sprints/S19-evaluation.md), the evaluation (code done, baselines pending),
+[S20](sprints/S20-parts-translator.md), the parts translator (code done, to try on Windows), and
+[S22](sprints/S22-strict-privacy.md), strict privacy (the switch is done; the local docs index is not).
 
 **Revived on 2026-12-06** with a new direction: **local first**. Bochica was archived because
 Claude Cowork covers the same ground with cloud models. What Cowork can't offer is an agent whose
@@ -92,7 +93,7 @@ tool list, tool retrieval and good prompts are enough.
 | [S19](sprints/S19-evaluation.md)       | Evaluation: 30–50 tasks against a fake eplan-mcp with made-up data, run on any provider; baselines for a ~4B, a ~8B and a cloud model                                                        | Active  |
 | [S20](sprints/S20-parts-translator.md) | Parts translator & `packages/workflows`: extract the shared deterministic workflow engine (preview + approval + backup + smoke check) and ship batch parts translation with glossary & cache | Active  |
 | S21                                    | Tool retrieval: tool descriptions and usage examples indexed locally, a fixed core plus the tools each step needs, a `find_tools` tool                                                       | Outline |
-| S22                                    | Strict privacy: a local docs index bundled with the installer; a switch that turns off every network call (remote RAG, Data Portal) and shows it                                             | Outline |
+| [S22](sprints/S22-strict-privacy.md)   | Strict privacy: a local docs index bundled with the installer; a switch that turns off every network call (remote RAG, Data Portal) and shows it                                             | Active  |
 | S23                                    | Fine-tuning, only if S19 shows gaps: LoRA on tool-call traces recorded from Bochica sessions on made-up projects                                                                             | Outline |
 
 ### S18 — Local mode
@@ -117,12 +118,9 @@ because the tool a third step needs rarely looks like the request. A fixed core 
 model can call `find_tools` when what it needs isn't there. S19 decides whether it beats the fixed
 list.
 
-### S22 — Strict privacy (outline)
+### S22 — Strict privacy
 
-The docs RAG runs on Cloudflare today: no project goes there, but each question does. A local
-index of the P8 2027 documentation ships with the installer (or downloads once), and a "strict"
-switch turns off every call that leaves the machine, remote RAGs and Data Portal included, with a
-visible indicator, so an IT department can check the claim.
+Detailed in [sprints/S22-strict-privacy.md](sprints/S22-strict-privacy.md).
 
 ## M6 — Deterministic local workflows ("junior engineer" workflows)
 

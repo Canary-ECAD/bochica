@@ -41,6 +41,9 @@ export const ipcChannels = {
   eplanStatus: "eplan:status",
   onboardingGet: "onboarding:get",
   onboardingSet: "onboarding:set",
+  /** Strict privacy: nothing leaves the machine (S22). */
+  privacyGet: "privacy:get",
+  privacySet: "privacy:set",
   foldersDefault: "folders:default",
   foldersPick: "folders:pick",
   filesSearch: "files:search",
@@ -215,6 +218,8 @@ export const ChatErrorCode = z.enum([
   "model_not_found",
   "provider_unavailable",
   "network",
+  /** Strict privacy is on and the provider is not on this computer. */
+  "strict_privacy",
   "unknown",
 ]);
 export type ChatErrorCode = z.infer<typeof ChatErrorCode>;
@@ -534,6 +539,13 @@ export const Onboarding = z.object({
 });
 export type Onboarding = z.infer<typeof Onboarding>;
 
+/**
+ * Strict privacy: Bochica makes no call that leaves the computer. Only models on this computer,
+ * no remote documentation search, no Data Portal, no automatic update checks.
+ */
+export const Privacy = z.object({ strict: z.boolean() });
+export type Privacy = z.infer<typeof Privacy>;
+
 // App updates.
 
 export const UpdateStatus = z.object({
@@ -733,6 +745,10 @@ export interface BochicaApi {
     get(): Promise<Onboarding>;
     /** Marks the welcome guide finished, or asks for it again (false). */
     set(onboarding: Onboarding): Promise<void>;
+  };
+  privacy: {
+    get(): Promise<Privacy>;
+    set(privacy: Privacy): Promise<void>;
   };
   eplan: {
     status(): Promise<EplanStatus>;

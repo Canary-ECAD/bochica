@@ -14,6 +14,7 @@ import {
   McpServerList,
   ModelList,
   Onboarding,
+  Privacy,
   Permissions,
   ProviderId,
   RenameSessionRequest,
@@ -120,6 +121,18 @@ export function registerIpc({
     settings.setOnboarded(Onboarding.parse(arg).done);
   });
 
+  handle(ipcChannels.privacyGet, () => Privacy.parse({ strict: settings.strictPrivacy() }));
+
+  // Strict privacy turns the remote servers and the background update checks off at once.
+  handle(ipcChannels.privacySet, (arg) => {
+    const { strict } = Privacy.parse(arg);
+    settings.setStrictPrivacy(strict);
+    mcp.apply();
+    updates.stop();
+    if (!strict) updates.start();
+    logger.info(`Strict privacy ${strict ? "on" : "off"}`);
+  });
+
   handle(ipcChannels.credentialsSet, (arg) => {
     const { provider, secret, label } = SetCredentialRequest.parse(arg);
     credentials.add(provider, secret, label);
@@ -165,6 +178,8 @@ export function registerIpc({
 
   handle(ipcChannels.modelsList, async (arg) => {
     const provider = ProviderId.parse(arg);
+    // Strict privacy: only servers on this computer are offered, and no other is asked.
+    if (settings.strictPrivacy() && getProvider(provider).auth !== "local") return [];
     if (getProvider(provider).auth === "claude_code") {
       return ModelList.parse(await claudeCode.models().catch(() => []));
     }

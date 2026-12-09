@@ -29,9 +29,10 @@ export function DocsSettings() {
                 <StatusBadge server={server} />
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {server.required
+                {server.required && server.enabled
                   ? t("docs.alwaysOn", { description: t(`docs.sources.${server.id}.description`) })
                   : t(`docs.sources.${server.id}.description`)}
+                {server.required && !server.enabled && ` ${t("docs.strictOff")}`}
               </p>
               {server.state === "error" && server.error && (
                 <p className="mt-1 text-xs text-destructive">{server.error}</p>

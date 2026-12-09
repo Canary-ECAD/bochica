@@ -144,7 +144,8 @@
       "provider_unavailable": "El proveedor tiene problemas ahora mismo. Reintenta en unos minutos.",
       "network": "No se ha podido conectar. Comprueba tu conexión a internet y reintenta.",
       "unknown": "Algo ha fallado al responder. Reintenta o abre Detalles para ver qué ha pasado.",
-      "quota": "La cuenta de esta key se ha quedado sin saldo. Añade saldo, u otra key en Ajustes."
+      "quota": "La cuenta de esta key se ha quedado sin saldo. Añade saldo, u otra key en Ajustes.",
+      "strict_privacy": "La privacidad estricta está activada: solo se pueden usar modelos de este equipo. Elige uno en el menú de modelos o desactívala en Ajustes."
     }
   },
   "activity": {
@@ -367,7 +368,8 @@
         "name": "EPLAN EEC Pro 2026",
         "description": "Fórmulas, scripting, típicos y generación en EEC Pro."
       }
-    }
+    },
+    "strictOff": "Apagada mientras la privacidad estricta está activada."
   },
   "eplan": {
     "label": {
@@ -683,6 +685,24 @@
       }
     },
     "loaded": "Cargado con {{tokens}} tokens",
-    "notReported": "Sin cargar: Bochica supone 16k tokens"
+    "notReported": "Sin cargar: Bochica supone 16k tokens",
+    "tooSmall": {
+      "ollama": "Demasiado pequeño para el modo Local: las instrucciones y herramientas de Bochica ocupan unos 2.000 tokens. Inicia Ollama con OLLAMA_CONTEXT_LENGTH=16384.",
+      "lmstudio": "Demasiado pequeño para el modo Local: las instrucciones y herramientas de Bochica ocupan unos 2.000 tokens. Vuelve a cargar el modelo con una longitud de contexto de 16384."
+    }
+  },
+  "privacy": {
+    "title": "Privacidad",
+    "strict": "Privacidad estricta: nada sale de este equipo",
+    "description": "Para el trabajo que no debe salir de este PC. Bochica no hace entonces ninguna llamada a internet:",
+    "off": {
+      "models": "Solo modelos de este equipo (Ollama, LM Studio); los proveedores en la nube no se ofrecen.",
+      "docs": "Sin búsqueda en la documentación en línea (los RAG remotos se apagan).",
+      "portal": "Sin consultas al Data Portal.",
+      "updates": "Sin comprobación automática de actualizaciones (puedes comprobarlas a mano en Ajustes)."
+    },
+    "note": "No afecta a EPLAN ni a los programas que inicia.",
+    "badge": "Privacidad estricta",
+    "badgeTitle": "Nada sale de este equipo. Puedes cambiarlo en Ajustes."
   }
 }

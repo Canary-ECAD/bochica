@@ -237,7 +237,11 @@ else
       call: (tool, args, signal) => mcp.manager.callTool(EPLAN_SERVER_ID, tool, args, signal),
       workRoot: join(app.getPath("userData"), "parts"),
       backupRoot: join(app.getPath("userData"), "backups", "parts"),
-      fetch: (url, init) => fetch(url, init),
+      // Strict privacy: the Data Portal is never called (parts_lookup isn't offered either).
+      fetch: (url, init) =>
+        settings.strictPrivacy()
+          ? Promise.reject(new Error("Strict privacy is on: Bochica makes no online calls."))
+          : fetch(url, init),
     });
     const chat = new ChatService({
       credentials,
@@ -253,6 +257,7 @@ else
       parts,
       logger,
       extraTools: devTools,
+      strictPrivacy: () => settings.strictPrivacy(),
     });
     // Sign-in pages are the provider's own https page; nothing else is opened from here.
     const logins = new LoginService(credentials, (url) => shell.openExternal(url), logger);
@@ -352,7 +357,7 @@ else
     });
     mcp.start();
     eplan.start();
-    updates.start();
+    if (!settings.strictPrivacy()) updates.start();
 
     // The first quit waits for the children to stop, then quits again for real.
     let stopped = false;
