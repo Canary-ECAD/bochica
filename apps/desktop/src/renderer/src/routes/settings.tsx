@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { DocsSettings } from "@/components/docs-settings";
+import { LocalTiers } from "@/components/local-models";
 import { PermissionsSettings } from "@/components/permissions-settings";
 import { ProviderSettings } from "@/components/provider-settings";
 import { SkillsSettings } from "@/components/skills-settings";
@@ -22,6 +23,12 @@ export function SettingsPage() {
           <h2 className="mb-1 text-sm font-medium">{t("providers.title")}</h2>
           <p className="mb-4 text-sm text-muted-foreground">{t("providers.description")}</p>
           <ProviderSettings />
+        </section>
+
+        <section className="mb-10">
+          <h2 className="mb-1 text-sm font-medium">{t("local.title")}</h2>
+          <p className="mb-4 text-sm text-muted-foreground">{t("local.description")}</p>
+          <LocalTiers />
         </section>
 
         <section className="mb-10">

@@ -73,6 +73,7 @@ describe("applyTurnEvent", () => {
   test.each([
     [{ type: "turn-end", reason: "aborted" }, "stopped"],
     [{ type: "turn-end", reason: "length" }, "length"],
+    [{ type: "turn-end", reason: "token_cap" }, "token_cap"],
     [{ type: "error", code: "rate_limit", message: "429" }, "error"],
   ] as const)("%o ends as %s", (event, status) => {
     expect(run([event]).status).toBe(status);

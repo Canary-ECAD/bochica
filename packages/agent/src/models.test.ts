@@ -6,6 +6,18 @@ import { providerIds } from "./providers";
 const respondWith = (body: unknown, status = 200): typeof fetch =>
   Object.assign(async () => Response.json(body, { status }), { preconnect: () => {} });
 
+/** A local server: each path answers with its body, any other with 404. */
+const routes = (bodies: Record<string, unknown>): typeof fetch =>
+  Object.assign(
+    async (url: string | URL | Request) => {
+      const path = new URL(String(url)).pathname;
+      return path in bodies
+        ? Response.json(bodies[path])
+        : new Response("not found", { status: 404 });
+    },
+    { preconnect: () => {} },
+  );
+
 describe("listModels", () => {
   test("Anthropic: uses display names, keeps the API order", async () => {
     const body = {
@@ -74,6 +86,35 @@ describe("listModels", () => {
     ).toEqual([{ id: "a/c", label: "C", contextWindow: 64_000 }]);
     expect(await listModels("ollama", "", respondWith({ data: [{ id: "llama-x" }] }))).toEqual([
       { id: "llama-x", label: "llama-x" },
+    ]);
+  });
+
+  test("local servers: the context a model is loaded with, when the server reports it", async () => {
+    const ollama = routes({
+      "/v1/models": { data: [{ id: "qwen-a" }, { id: "qwen-b" }] },
+      "/api/ps": { models: [{ name: "qwen-a", context_length: 32_768 }] },
+    });
+    expect(await listModels("ollama", "", ollama)).toEqual([
+      { id: "qwen-a", label: "qwen-a", contextWindow: 32_768 },
+      { id: "qwen-b", label: "qwen-b" },
+    ]);
+    const lmstudio = routes({
+      "/v1/models": { data: [{ id: "small-4b" }, { id: "big" }] },
+      "/api/v0/models": {
+        data: [
+          { id: "small-4b", loaded_context_length: 16_384, max_context_length: 131_072 },
+          { id: "big", max_context_length: 262_144 },
+        ],
+      },
+    });
+    expect(await listModels("lmstudio", "", lmstudio)).toEqual([
+      { id: "small-4b", label: "small-4b", contextWindow: 16_384 },
+      { id: "big", label: "big" },
+    ]);
+    // An older LM Studio without /api/v0: the plain list.
+    const older = routes({ "/v1/models": { data: [{ id: "small-4b" }] } });
+    expect(await listModels("lmstudio", "", older)).toEqual([
+      { id: "small-4b", label: "small-4b" },
     ]);
   });
 

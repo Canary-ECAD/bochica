@@ -1,23 +1,51 @@
-import type { ChatMessage, ContextUsage, ProviderId } from "@bochica/shared";
-import type { AgentTool } from "./tools";
+import type { ChatMessage, ChatMode, ContextUsage, ProviderId } from "@bochica/shared";
+import { type AgentTool, MODEL_OUTPUT_LIMIT } from "./tools";
 
 // How big the model's context is and how full a turn will make it. Providers report the real
 // count after each call; before a call, and to split the total into parts, Bochica estimates
 // from characters, which is close enough to decide when to compact.
 
-/** Windows to assume when the model list doesn't say. Local servers start small. */
+/**
+ * Windows to assume when the model list doesn't say. Local servers start small; 16k is what a
+ * small model on an ordinary PC can usually hold (the server's real value wins when reported).
+ */
 const DEFAULT_WINDOWS: Record<ProviderId, number> = {
   anthropic: 200_000,
   openai: 128_000,
   google: 1_000_000,
   openrouter: 128_000,
   "claude-agent": 200_000,
-  ollama: 8_192,
-  lmstudio: 8_192,
+  ollama: 16_384,
+  lmstudio: 16_384,
 };
 
 /** Above this share of the window, the older conversation is summarised before the turn. */
-export const COMPACT_AT = 0.75;
+const COMPACT_AT = 0.75;
+
+/** Small windows (and Local mode) compact sooner, leaving room for the next tool results. */
+const COMPACT_AT_SMALL = 0.6;
+const SMALL_WINDOW = 32_768;
+
+/** The share of the window above which a turn compacts first. */
+export function compactAtFor(mode: ChatMode, window: number): number {
+  return mode === "local" || window <= SMALL_WINDOW ? COMPACT_AT_SMALL : COMPACT_AT;
+}
+
+/** Local mode's small models get shorter tool output: about a thousand tokens. */
+const LOCAL_OUTPUT_LIMIT = 4_000;
+
+/** Local mode's cap on one task's tokens, every model call of the turn added up. */
+const LOCAL_TASK_TOKENS = 200_000;
+
+/** The token cap of a turn in a mode; cloud modes keep their step limit only. */
+export function taskTokenCapFor(mode: ChatMode): number | undefined {
+  return mode === "local" ? LOCAL_TASK_TOKENS : undefined;
+}
+
+/** The longest tool output the model gets in a mode, in characters. */
+export function toolOutputLimitFor(mode: ChatMode): number {
+  return mode === "local" ? LOCAL_OUTPUT_LIMIT : MODEL_OUTPUT_LIMIT;
+}
 
 export function contextWindowFor(provider: ProviderId, reported?: number): number {
   return reported ?? DEFAULT_WINDOWS[provider];

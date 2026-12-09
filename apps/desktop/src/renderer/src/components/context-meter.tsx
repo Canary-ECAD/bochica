@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-/** Where Bochica summarises the older conversation by itself; matches COMPACT_AT in agent. */
+/** Where Bochica summarises the older conversation by itself, when the usage doesn't say. */
 const COMPACT_AT = 0.75;
 
 /** How full the model's context was after the last answer, as a small ring. */
 export function ContextMeter({ usage }: { usage: ContextUsage }) {
   const { t, i18n } = useTranslation();
   const share = Math.min(1, usage.used / usage.window);
+  const compactAt = usage.compactAt ?? COMPACT_AT;
   const percent = Math.round(share * 100);
   const radius = 7;
   const circumference = 2 * Math.PI * radius;
@@ -47,7 +48,7 @@ export function ContextMeter({ usage }: { usage: ContextUsage }) {
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={circumference * (1 - share)}
-              className={cn(share >= COMPACT_AT ? "stroke-destructive" : "stroke-primary")}
+              className={cn(share >= compactAt ? "stroke-destructive" : "stroke-primary")}
             />
           </svg>
           {percent}%
@@ -66,8 +67,13 @@ export function ContextMeter({ usage }: { usage: ContextUsage }) {
             </div>
           ))}
         </dl>
+        {usage.task && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t("context.task", { used: number(usage.task.used), cap: number(usage.task.cap) })}
+          </p>
+        )}
         <p className="mt-3 text-xs text-muted-foreground">
-          {t("context.note", { percent: COMPACT_AT * 100 })}
+          {t("context.note", { percent: Math.round(compactAt * 100) })}
         </p>
       </PopoverContent>
     </Popover>

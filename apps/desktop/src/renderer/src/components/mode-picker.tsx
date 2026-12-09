@@ -1,5 +1,5 @@
 import type { ChatMode } from "@bochica/shared";
-import { Check, ChevronDown, MessageCircleQuestion, PenTool, Wrench } from "lucide-react";
+import { Check, ChevronDown, Laptop, MessageCircleQuestion, PenTool, Wrench } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -11,9 +11,13 @@ const modes: ReadonlyArray<{ id: ChatMode; icon: typeof Wrench }> = [
   { id: "consult", icon: MessageCircleQuestion },
   { id: "tasks", icon: Wrench },
   { id: "draw", icon: PenTool },
+  { id: "local", icon: Laptop },
 ];
 
-/** What the agent may do: answer and help with scripts, work in EPLAN, or draw. */
+/**
+ * What the agent may do: answer and help with scripts, work in EPLAN, draw, or work in EPLAN with
+ * a small model on this PC.
+ */
 export function ModePicker() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);

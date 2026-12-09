@@ -45,7 +45,7 @@ export const ConversationMessage = z.object({
   content: z.string(),
   /** What the message shows, in order: text interleaved with tool calls. */
   parts: z.array(MessagePart),
-  status: z.enum(["streaming", "done", "stopped", "length", "error"]),
+  status: z.enum(["streaming", "done", "stopped", "length", "token_cap", "error"]),
   error: z.object({ code: ChatErrorCode, message: z.string() }).optional(),
   /** Answers: how full the context was at the end of the turn. */
   context: ContextUsage.optional(),
@@ -141,7 +141,7 @@ export function applyTurnEvent(
       return {
         ...message,
         status:
-          event.reason === "aborted" ? "stopped" : event.reason === "length" ? "length" : "done",
+          event.reason === "aborted" ? "stopped" : event.reason === "stop" ? "done" : event.reason,
       };
     case "error":
       return { ...message, status: "error", error: { code: event.code, message: event.message } };

@@ -168,6 +168,9 @@ function AssistantMessage({
       {message.status === "length" && (
         <p className="text-xs text-muted-foreground">{t("chat.cutOff")}</p>
       )}
+      {message.status === "token_cap" && (
+        <p className="text-xs text-muted-foreground">{t("chat.tokenCap")}</p>
+      )}
       {message.status === "error" && message.error && (
         <ErrorNotice
           code={message.error.code}

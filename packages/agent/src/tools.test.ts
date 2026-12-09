@@ -3,7 +3,7 @@ import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import type { TurnEvent } from "@bochica/shared";
 import { MockLanguageModelV4 } from "ai/test";
 import { runTurn } from "./loop";
-import { type AgentTool, type Approver, qualifiedName, truncate } from "./tools";
+import { type AgentTool, type Approver, qualifiedName, runTool, truncate } from "./tools";
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
@@ -282,11 +282,66 @@ describe("tools in the loop", () => {
     expect(events.at(-1)).toMatchObject({ type: "turn-end" });
   });
 
+  test("a turn stops at its token cap before the next model call", async () => {
+    const tool = searchTool();
+    const big = {
+      inputTokens: { total: 90, noCache: 90, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 20, text: 20, reasoning: 0 },
+    };
+    const step = (id: string) => ({
+      stream: toStream([
+        { type: "tool-call", toolCallId: id, toolName: tool.name, input: "{}" },
+        { type: "finish", finishReason: { unified: "tool-calls", raw: "tool_use" }, usage: big },
+      ]),
+    });
+    const run = async (maxTaskTokens?: number) => {
+      const model = new MockLanguageModelV4({
+        doStream: [step("a"), step("b"), textStep("done")],
+      });
+      const events: TurnEvent[] = [];
+      for await (const event of runTurn({
+        model,
+        messages: [{ role: "user", content: "Count the parts" }],
+        abortSignal: new AbortController().signal,
+        tools: [tool],
+        ...(maxTaskTokens === undefined ? {} : { maxTaskTokens }),
+      }))
+        events.push(event);
+      return { calls: model.doStreamCalls.length, end: events.at(-1) };
+    };
+    const capped = await run(200);
+    expect(capped.calls).toBe(2);
+    expect(capped.end).toMatchObject({ type: "turn-end", reason: "token_cap" });
+    const free = await run();
+    expect(free.calls).toBe(3);
+    expect(free.end).toMatchObject({ type: "turn-end", reason: "stop" });
+  });
+
   test("long output is truncated for display", async () => {
     const tool = searchTool({ execute: async () => ({ ok: true, text: "x".repeat(5_000) }) });
     const model = new MockLanguageModelV4({ doStream: [callStep(tool.name, {}), textStep("ok")] });
     const result = (await collect(model, [tool]))[1];
     expect(result?.type === "tool-result" && result.output.length).toBeLessThan(2_100);
+  });
+
+  test("the model's output is cut at the turn's limit, with a hint to ask for less", async () => {
+    const tool = searchTool({ execute: async () => ({ ok: true, text: "x".repeat(5_000) }) });
+    const run = (outputLimit?: number) =>
+      runTool(
+        tool,
+        {},
+        {
+          callId: "c",
+          approve: undefined,
+          signal: new AbortController().signal,
+          ...(outputLimit === undefined ? {} : { outputLimit }),
+        },
+      );
+    expect((await run()).text).toBe("x".repeat(5_000));
+    const cut = (await run(4_000)).text;
+    expect(cut.startsWith("x".repeat(4_000))).toBe(true);
+    expect(cut).toContain("1000 more characters not shown");
+    expect(cut).toContain("narrower query");
   });
 });
 

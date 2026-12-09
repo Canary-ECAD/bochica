@@ -92,15 +92,19 @@ export interface ToolOutcome {
   auto?: AutoApproval;
 }
 
-/** Longest tool output sent to the model; longer output is cut with a note. */
-const MODEL_OUTPUT_LIMIT = 20_000;
+/** Longest tool output sent to the model by default; longer output is cut with a note. */
+export const MODEL_OUTPUT_LIMIT = 20_000;
 /** Longest tool output shown in the activity log. */
 export const DISPLAY_OUTPUT_LIMIT = 2_000;
 
-export function truncate(text: string, limit: number): string {
+export function truncate(text: string, limit: number, hint = ""): string {
   if (text.length <= limit) return text;
-  return `${text.slice(0, limit)}\n\n[… ${text.length - limit} more characters not shown]`;
+  return `${text.slice(0, limit)}\n\n[… ${text.length - limit} more characters not shown${hint}]`;
 }
+
+/** What a model is told when its tool output was cut, so it asks for less instead of guessing. */
+const NARROW_HINT =
+  ". To see more, call the tool again with a narrower query (a filter, fewer items) or ask for one specific item";
 
 export function qualifiedName(server: string, tool: string): string {
   return `mcp__${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
@@ -117,7 +121,14 @@ export async function runTool(
     callId,
     approve,
     signal,
-  }: { callId: string; approve: Approver | undefined; signal: AbortSignal },
+    outputLimit = MODEL_OUTPUT_LIMIT,
+  }: {
+    callId: string;
+    approve: Approver | undefined;
+    signal: AbortSignal;
+    /** Longest output the model gets; small models get a tighter one. */
+    outputLimit?: number;
+  },
 ): Promise<ToolOutcome> {
   const assessment = tool.assess?.(input) ?? { risks: [] };
   if ("block" in assessment) {
@@ -162,7 +173,7 @@ export async function runTool(
     const result = await tool.execute(input, signal);
     return {
       status: result.ok ? "ok" : "error",
-      text: truncate(redactSecrets(result.text), MODEL_OUTPUT_LIMIT),
+      text: truncate(redactSecrets(result.text), outputLimit, NARROW_HINT),
       ...(result.diff ? { diff: { ...result.diff, patch: redactSecrets(result.diff.patch) } } : {}),
       ...(result.card ? { card: result.card } : {}),
       ...(auto ? { auto } : {}),
@@ -174,7 +185,11 @@ export async function runTool(
 }
 
 /** Wraps agent tools for the AI SDK: approval first, then redaction and truncation. */
-export function toToolSet(tools: AgentTool[], approve: Approver | undefined): ToolSet {
+export function toToolSet(
+  tools: AgentTool[],
+  approve: Approver | undefined,
+  outputLimit = MODEL_OUTPUT_LIMIT,
+): ToolSet {
   return Object.fromEntries(
     tools.map((tool) => [
       tool.name,
@@ -186,6 +201,7 @@ export function toToolSet(tools: AgentTool[], approve: Approver | undefined): To
             callId: toolCallId,
             approve,
             signal: abortSignal ?? new AbortController().signal,
+            outputLimit,
           }),
         toModelOutput: ({ output }) => ({ type: "text", value: (output as ToolOutcome).text }),
       }),

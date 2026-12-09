@@ -4,6 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUp,
   FoldVertical,
+  Laptop,
   LoaderCircle,
   MessageCircleQuestion,
   PenTool,
@@ -37,6 +38,7 @@ const appCommands = [
   { name: "consult", icon: MessageCircleQuestion },
   { name: "tasks", icon: Wrench },
   { name: "draw", icon: PenTool },
+  { name: "local", icon: Laptop },
   { name: "compact", icon: FoldVertical },
   { name: "settings", icon: Settings },
 ] as const;

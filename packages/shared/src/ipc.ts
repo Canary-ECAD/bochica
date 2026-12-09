@@ -179,7 +179,7 @@ export type ChatMessage = z.infer<typeof ChatMessage>;
  * What the agent may do this turn. consult: answer and help with scripts, no EPLAN tools.
  * tasks: work in EPLAN. draw: the experimental drawing tools.
  */
-export const ChatMode = z.enum(["consult", "tasks", "draw"]);
+export const ChatMode = z.enum(["consult", "tasks", "draw", "local"]);
 export type ChatMode = z.infer<typeof ChatMode>;
 
 export const ChatSendRequest = z.object({
@@ -299,6 +299,12 @@ export const ContextUsage = z.object({
   instructions: z.number().int().nonnegative(),
   tools: z.number().int().nonnegative(),
   conversation: z.number().int().nonnegative(),
+  /** The share of the window above which the next turn compacts first (0.75 when absent). */
+  compactAt: z.number().positive().max(1).optional(),
+  /** Tokens the whole turn used (every model call, input and output) and its cap, when it has one. */
+  task: z
+    .object({ used: z.number().int().nonnegative(), cap: z.number().int().positive() })
+    .optional(),
 });
 export type ContextUsage = z.infer<typeof ContextUsage>;
 
@@ -316,7 +322,8 @@ export const TurnEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text-delta"), text: z.string() }),
   z.object({
     type: z.literal("turn-end"),
-    reason: z.enum(["stop", "length", "aborted"]),
+    /** token_cap: the turn reached its token cap and stopped before the next model call. */
+    reason: z.enum(["stop", "length", "aborted", "token_cap"]),
     usage: z
       .object({
         inputTokens: z.number().nullable(),

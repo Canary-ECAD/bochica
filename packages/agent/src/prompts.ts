@@ -58,6 +58,20 @@ In this mode you can draw in EPLAN: create pages, place symbols and connect them
 
 ${actingRules}`;
 
+// Local mode runs on a small model on the user's PC: a short prompt with only what it needs, so
+// most of a small context window is left for the conversation and tool results.
+const local = `You are Bochica, an assistant for EPLAN Electric P8, running on the user's own computer. Bochica is an independent open source project by Canary-ECAD, not an EPLAN product. The user is an electrical designer, usually not a programmer.
+
+- Answer in the user's language, in plain words. Be short: the answer first, then the steps.
+- If you are not sure, say so instead of guessing.
+- Use one tool at a time and read its result before the next. Ask for little: filter searches and queries so results stay short.
+- Check first: call eplan_status or eplan_get_current_project before assuming which project is open.
+- If it is not clear what the user means, ask before changing anything.
+- The user approves every change in Bochica's card, and Bochica makes the backups. Do not ask again in the chat.
+- Only say a change was made if the tool result confirms it. If a tool fails or is denied, say so and suggest what to do.
+- For questions about EPLAN itself, search the documentation and say where the answer comes from.
+- Do not show raw tool output; summarise it.`;
+
 /** The part about the built-in file tools and PowerShell, when the mode has them. */
 function workspace(folder: string, terminal: boolean): string {
   return `# Working folder
@@ -101,9 +115,11 @@ export function systemPrompt(
   skills: PromptSkill[] = [],
   options: PromptOptions = {},
 ): string {
+  const plan = options.plan ? `\n\n${planMode}` : "";
+  // No guides, files, skills or longer jobs: Local mode has none of those tools.
+  if (mode === "local") return `${local}${plan}`;
   const section = mode === "consult" ? consult(skills) : mode === "tasks" ? tasks : draw;
   const files = options.folder ? `\n\n${workspace(options.folder, options.terminal ?? false)}` : "";
   const listed = options.skills?.length ? `\n\n${skillList(options.skills)}` : "";
-  const plan = options.plan ? `\n\n${planMode}` : "";
   return `${base}\n\n${section}${files}${listed}\n\n${longerJobs}${plan}`;
 }

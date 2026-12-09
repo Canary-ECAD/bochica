@@ -27,7 +27,7 @@ describe("FolderService", () => {
   });
 });
 
-const names = (mode: "consult" | "tasks" | "draw") =>
+const names = (mode: "consult" | "tasks" | "draw" | "local") =>
   builtinTools(mode, root, policy, {}).map((tool) => tool.tool);
 
 describe("builtinTools", () => {
@@ -41,8 +41,9 @@ describe("builtinTools", () => {
     ]);
   });
 
-  test("Tasks adds PowerShell; Draw gets nothing", () => {
+  test("Tasks adds PowerShell; Draw and Local get nothing", () => {
     expect(names("tasks")).toContain("powershell");
     expect(names("draw")).toEqual([]);
+    expect(names("local")).toEqual([]);
   });
 });

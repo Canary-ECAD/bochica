@@ -34,7 +34,15 @@ export {
   SkillSet,
 } from "./skills";
 export { compactConversation } from "./compaction";
-export { COMPACT_AT, contextUsage, contextWindowFor, estimateContext, total } from "./context";
+export {
+  compactAtFor,
+  contextUsage,
+  contextWindowFor,
+  estimateContext,
+  taskTokenCapFor,
+  toolOutputLimitFor,
+  total,
+} from "./context";
 export { subagentTool } from "./subagent";
 export { planModeTools } from "./plan";
 export { judgeCommand } from "./smart-approval";

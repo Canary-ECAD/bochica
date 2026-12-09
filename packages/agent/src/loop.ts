@@ -7,10 +7,16 @@ import {
   type AgentTool,
   type Approver,
   DISPLAY_OUTPUT_LIMIT,
+  MODEL_OUTPUT_LIMIT,
   type ToolOutcome,
   toToolSet,
   truncate,
 } from "./tools";
+
+/** Input plus output tokens of a model call or a whole turn; 0 where the provider says nothing. */
+function tokensOf(usage: { inputTokens?: number | undefined; outputTokens?: number | undefined }) {
+  return (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
+}
 
 /** Model calls per turn; each tool round-trip uses one. */
 const DEFAULT_MAX_STEPS = 12;
@@ -25,6 +31,13 @@ export interface TurnOptions {
   /** Asked before any tool with `needsApproval` runs. Without it, such calls are denied. */
   approve?: Approver;
   maxSteps?: number;
+  /** Longest tool output the model gets; see toolOutputLimitFor. */
+  toolOutputLimit?: number;
+  /**
+   * Tokens (input plus output, over every model call) after which the turn makes no further
+   * call and ends with reason `token_cap`. No cap without it.
+   */
+  maxTaskTokens?: number;
 }
 
 /**
@@ -39,12 +52,15 @@ export async function* runTurn({
   tools = [],
   approve,
   maxSteps = DEFAULT_MAX_STEPS,
+  toolOutputLimit = MODEL_OUTPUT_LIMIT,
+  maxTaskTokens,
 }: TurnOptions): AsyncGenerator<TurnEvent> {
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   // What is really in the context: the last model call's input and output, not the sum of steps.
   let contextTokens: number | null = null;
   // For models that run the tools themselves (Claude Agent); see turn-tools.ts.
-  const turnTools = tools.length > 0 ? registerTurnTools(tools, approve) : undefined;
+  const turnTools =
+    tools.length > 0 ? registerTurnTools(tools, approve, toolOutputLimit) : undefined;
   try {
     const result = streamText({
       model,
@@ -55,8 +71,13 @@ export async function* runTurn({
       maxRetries: 2,
       ...(turnTools
         ? {
-            tools: toToolSet(tools, approve),
-            stopWhen: stepCountIs(maxSteps),
+            tools: toToolSet(tools, approve, toolOutputLimit),
+            stopWhen: [
+              stepCountIs(maxSteps),
+              ({ steps }) =>
+                maxTaskTokens !== undefined &&
+                steps.reduce((sum, step) => sum + tokensOf(step.usage), 0) >= maxTaskTokens,
+            ],
             providerOptions: turnTools.providerOptions,
           }
         : {}),
@@ -118,7 +139,15 @@ export async function* runTurn({
         case "finish":
           yield {
             type: "turn-end",
-            reason: part.finishReason === "length" ? "length" : "stop",
+            // The model wanted to go on (it called tools) but the cap stopped it.
+            reason:
+              part.finishReason === "length"
+                ? "length"
+                : part.finishReason === "tool-calls" &&
+                    maxTaskTokens !== undefined &&
+                    tokensOf(part.totalUsage) >= maxTaskTokens
+                  ? "token_cap"
+                  : "stop",
             usage: {
               inputTokens: part.totalUsage.inputTokens ?? null,
               outputTokens: part.totalUsage.outputTokens ?? null,

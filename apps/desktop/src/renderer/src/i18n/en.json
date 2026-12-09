@@ -130,6 +130,7 @@
     "thinking": "Thinking…",
     "stopped": "Stopped.",
     "cutOff": "The answer was cut off because it reached the length limit.",
+    "tokenCap": "The task stopped because it used its token limit. Ask again with a narrower request, or continue it in a new message.",
     "jumpToLatest": "Jump to latest",
     "copyCode": "Copy code",
     "goToSettings": "Go to Settings",
@@ -422,6 +423,10 @@
     "draw": {
       "name": "Draw",
       "description": "Creates pages, places symbols and connects them. Experimental."
+    },
+    "local": {
+      "name": "Local",
+      "description": "For a model on this computer: a short list of EPLAN tools, short answers, nothing leaves your PC."
     }
   },
   "blocked": {
@@ -451,6 +456,7 @@
     "consult": "Switch to Consult: questions and scripts",
     "tasks": "Switch to Tasks: work in EPLAN",
     "draw": "Switch to Draw (experimental)",
+    "local": "Switch to Local: a small model on this computer",
     "settings": "Open Settings",
     "compact": "Summarise the conversation so far to free up space"
   },
@@ -510,6 +516,7 @@
       "conversation": "Conversation",
       "free": "Free"
     },
+    "task": "This task used {{used}} of its {{cap}} tokens.",
     "note": "At {{percent}}% Bochica summarises the older conversation by itself. You can also type /compact. The split is an estimate."
   },
   "permission": {
@@ -643,5 +650,35 @@
       "schematicMacro": "Schematic macro",
       "picture": "Picture"
     }
+  },
+  "local": {
+    "title": "A model on this computer",
+    "description": "With Ollama or LM Studio, nothing leaves your computer. Use Local mode: it gives a small model a short list of tools. Choose the model by your machine:",
+    "tier": "Tier",
+    "model": "Model (example)",
+    "machine": "Machine",
+    "context": "Context",
+    "tiers": {
+      "light": {
+        "name": "Light",
+        "model": "About 4B dense, Q4 (about 2.5 GB), all on the GPU",
+        "machine": "4 GB GPU, 16 GB RAM",
+        "context": "8k–16k tokens"
+      },
+      "recommended": {
+        "name": "Recommended",
+        "model": "A mixture-of-experts model around 35B with about 3B active, Q4, experts in RAM",
+        "machine": "4 GB GPU, 32 GB RAM",
+        "context": "64k and more"
+      },
+      "cloud": {
+        "name": "Cloud",
+        "model": "Any provider above",
+        "machine": "Any",
+        "context": "The model's own"
+      }
+    },
+    "loaded": "Loaded with {{tokens}} tokens",
+    "notReported": "Not loaded: Bochica assumes 16k tokens"
   }
 }

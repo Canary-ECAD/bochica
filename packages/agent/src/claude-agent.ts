@@ -226,6 +226,7 @@ function exposedTools(
           callId,
           approve: turn.approve,
           signal,
+          ...(turn.outputLimit === undefined ? {} : { outputLimit: turn.outputLimit }),
         });
         push({
           type: "tool-result",

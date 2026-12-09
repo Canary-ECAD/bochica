@@ -130,6 +130,7 @@
     "thinking": "Pensando…",
     "stopped": "Detenido.",
     "cutOff": "La respuesta se ha cortado porque llegó al límite de longitud.",
+    "tokenCap": "La tarea se detuvo porque usó su límite de tokens. Pide algo más concreto o continúala en un mensaje nuevo.",
     "jumpToLatest": "Ir al final",
     "copyCode": "Copiar código",
     "goToSettings": "Ir a Ajustes",
@@ -422,6 +423,10 @@
     "draw": {
       "name": "Draw",
       "description": "Crea páginas, coloca símbolos y los conecta. Experimental."
+    },
+    "local": {
+      "name": "Local",
+      "description": "Para un modelo en este equipo: una lista corta de herramientas de EPLAN, respuestas breves, nada sale de tu PC."
     }
   },
   "blocked": {
@@ -451,6 +456,7 @@
     "consult": "Cambiar a Consulta: preguntas y scripts",
     "tasks": "Cambiar a Tareas: trabajar en EPLAN",
     "draw": "Cambiar a Draw (experimental)",
+    "local": "Cambiar a Local: un modelo pequeño en este equipo",
     "settings": "Abrir Ajustes",
     "compact": "Resumir la conversación hasta ahora para liberar espacio"
   },
@@ -510,6 +516,7 @@
       "conversation": "Conversación",
       "free": "Libre"
     },
+    "task": "Esta tarea usó {{used}} de sus {{cap}} tokens.",
     "note": "Al {{percent}}% Bochica resume la conversación anterior por su cuenta. También puedes escribir /compact. El reparto es una estimación."
   },
   "permission": {
@@ -643,5 +650,35 @@
       "schematicMacro": "Macro de esquema",
       "picture": "Imagen"
     }
+  },
+  "local": {
+    "title": "Un modelo en este equipo",
+    "description": "Con Ollama o LM Studio nada sale de tu equipo. Usa el modo Local: le da a un modelo pequeño una lista corta de herramientas. Elige el modelo según tu equipo:",
+    "tier": "Nivel",
+    "model": "Modelo (ejemplo)",
+    "machine": "Equipo",
+    "context": "Contexto",
+    "tiers": {
+      "light": {
+        "name": "Ligero",
+        "model": "Unos 4B densos, Q4 (unos 2,5 GB), todo en la GPU",
+        "machine": "GPU de 4 GB, 16 GB de RAM",
+        "context": "8k–16k tokens"
+      },
+      "recommended": {
+        "name": "Recomendado",
+        "model": "Un modelo de expertos de unos 35B con unos 3B activos, Q4, expertos en RAM",
+        "machine": "GPU de 4 GB, 32 GB de RAM",
+        "context": "64k o más"
+      },
+      "cloud": {
+        "name": "Nube",
+        "model": "Cualquier proveedor de arriba",
+        "machine": "Cualquiera",
+        "context": "El del modelo"
+      }
+    },
+    "loaded": "Cargado con {{tokens}} tokens",
+    "notReported": "Sin cargar: Bochica supone 16k tokens"
   }
 }

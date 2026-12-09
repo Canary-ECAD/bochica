@@ -4,7 +4,7 @@ import {
   type AgentTool,
   attachMentions,
   checkPath,
-  COMPACT_AT,
+  compactAtFor,
   compactConversation,
   contextUsage,
   contextWindowFor,
@@ -21,10 +21,12 @@ import {
   type SkillSet,
   subagentTool,
   systemPrompt,
+  taskTokenCapFor,
   todoTool,
+  toolOutputLimitFor,
   total,
 } from "@bochica/agent";
-import { eplanToolInMode } from "@bochica/eplan";
+import { eplanToolInMode, localMcpTools, localPartsTools } from "@bochica/eplan";
 import {
   applyTurnEvent,
   ApprovalRequest,
@@ -128,9 +130,30 @@ export class ChatService {
     plan: boolean,
   ): AgentTool[] {
     const { mode } = request;
+    const local = mode === "local";
     const mcpTools = this.mcp
       .tools()
-      .filter((tool) => tool.server !== EPLAN_SERVER_ID || eplanToolInMode(tool.tool, mode));
+      .filter((tool) =>
+        tool.server === EPLAN_SERVER_ID
+          ? eplanToolInMode(tool.tool, mode)
+          : !local || (localMcpTools[tool.server]?.includes(tool.tool) ?? false),
+      );
+    // The parts doctor works on EPLAN's database: Tasks and Local modes, like the EPLAN tools.
+    const parts =
+      (mode === "tasks" || local) && this.parts
+        ? this.parts
+            .tools({
+              sessionId: request.sessionId,
+              folder,
+              language: request.language ?? "en",
+            })
+            .filter((tool) => !local || localPartsTools.includes(tool.tool))
+        : [];
+    // Local mode is for a small model: only its short list, no skills, files, task list or helpers.
+    if (local) {
+      const tools = [...mcpTools, ...parts];
+      return plan ? planModeTools(tools) : tools;
+    }
     const builtin = builtinTools(
       mode,
       folder,
@@ -138,15 +161,6 @@ export class ChatService {
       process.env,
       this.permissions.denyRules(),
     );
-    // The parts doctor works on EPLAN's database: Tasks mode only, like the EPLAN tools.
-    const parts =
-      mode === "tasks" && this.parts
-        ? this.parts.tools({
-            sessionId: request.sessionId,
-            folder,
-            language: request.language ?? "en",
-          })
-        : [];
     const own = [...mcpTools, ...skills.tools(), ...builtin, ...parts, ...this.extraTools];
     const files = builtin.length > 0 ? `The user's working folder is ${folder}.` : undefined;
     const helper = subagentTool({ model, tools: own, ...(files ? { context: files } : {}) });
@@ -306,9 +320,12 @@ export class ChatService {
         const last = messages.at(-1);
         if (last && next.value)
           messages[messages.length - 1] = { ...last, content: last.content + next.value };
+        // Local mode lists no skills: it has no tool to load them.
         const system = systemPrompt(request.mode, guides, {
           ...(find("read_file") ? { folder, terminal: Boolean(find("powershell")) } : {}),
-          skills: skills.skills.filter((skill) => !guides.includes(skill)),
+          ...(request.mode === "local"
+            ? {}
+            : { skills: skills.skills.filter((skill) => !guides.includes(skill)) }),
           plan,
         });
         // Summarise the older conversation when this turn would fill most of the window, or
@@ -319,7 +336,7 @@ export class ChatService {
         // Automatically only when there is something older than the kept exchanges: a big
         // prompt with a short conversation has nothing a summary could save.
         const older = messages.length - 1 > KEEP_EXCHANGES * 2;
-        if (forced || (older && total(estimate) > COMPACT_AT * window)) {
+        if (forced || (older && total(estimate) > compactAtFor(request.mode, window) * window)) {
           const compacted = await this.compact(model, messages, window, forced, controller, emit);
           if (compacted) estimate = estimateContext(system, tools, compacted);
           if (compacted) messages.splice(0, messages.length, ...compacted);
@@ -329,11 +346,14 @@ export class ChatService {
           emit({ type: "turn-end", reason: controller.signal.aborted ? "aborted" : "stop" });
           return;
         }
+        const cap = taskTokenCapFor(request.mode);
         for await (const event of runTurn({
           model,
           messages,
           system,
           abortSignal: controller.signal,
+          toolOutputLimit: toolOutputLimitFor(request.mode),
+          ...(cap === undefined ? {} : { maxTaskTokens: cap }),
           tools: tools
             .map((tool) => this.withTargetTracking(tool))
             .map((tool) =>
@@ -352,7 +372,15 @@ export class ChatService {
           }
           if (event.type === "turn-end" && event.reason !== "aborted") {
             const reported = event.usage?.contextTokens;
-            emit({ type: "context", usage: contextUsage(reported, window, estimate) });
+            const usage = {
+              ...contextUsage(reported, window, estimate),
+              compactAt: compactAtFor(request.mode, window),
+            };
+            const spent = (event.usage?.inputTokens ?? 0) + (event.usage?.outputTokens ?? 0);
+            emit({
+              type: "context",
+              usage: cap === undefined ? usage : { ...usage, task: { used: spent, cap } },
+            });
           }
           emit(event);
         }

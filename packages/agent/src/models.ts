@@ -57,6 +57,11 @@ export function createModel(
 interface ModelSource {
   url: string;
   parse: (body: unknown) => ModelInfo[];
+  /**
+   * Local servers: the context each model is loaded with, from the server's own API. Optional:
+   * a failure keeps the plain list.
+   */
+  contexts?: { url: string; parse: (body: unknown) => Map<string, number> };
 }
 
 const IdList = z.object({ data: z.array(z.object({ id: z.string() })) });
@@ -128,13 +133,52 @@ const sources: Record<HttpProvider, ModelSource> = {
           ...(m.context_length ? { contextWindow: m.context_length } : {}),
         })),
   },
+  // Only the context a model is loaded with counts: a model's maximum (Ollama's /api/show, LM
+  // Studio's max_context_length) is often far more than the server gives it, and the server
+  // cuts what doesn't fit. Models not loaded yet get the provider's default (contextWindowFor).
   ollama: {
     url: "http://127.0.0.1:11434/v1/models",
     parse: (body) => IdList.parse(body).data.map((m) => ({ id: m.id, label: m.id })),
+    contexts: {
+      url: "http://127.0.0.1:11434/api/ps",
+      parse: (body) =>
+        new Map(
+          z
+            .object({
+              models: z.array(
+                z.object({
+                  name: z.string(),
+                  context_length: z.number().int().positive().optional(),
+                }),
+              ),
+            })
+            .parse(body)
+            .models.flatMap((m) => (m.context_length ? [[m.name, m.context_length] as const] : [])),
+        ),
+    },
   },
   lmstudio: {
     url: "http://127.0.0.1:1234/v1/models",
     parse: (body) => IdList.parse(body).data.map((m) => ({ id: m.id, label: m.id })),
+    contexts: {
+      url: "http://127.0.0.1:1234/api/v0/models",
+      parse: (body) =>
+        new Map(
+          z
+            .object({
+              data: z.array(
+                z.object({
+                  id: z.string(),
+                  loaded_context_length: z.number().int().positive().optional(),
+                }),
+              ),
+            })
+            .parse(body)
+            .data.flatMap((m) =>
+              m.loaded_context_length ? [[m.id, m.loaded_context_length] as const] : [],
+            ),
+        ),
+    },
   },
 };
 
@@ -151,5 +195,24 @@ export async function listModels(
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`Listing models failed with HTTP ${response.status}`);
-  return source.parse(await response.json());
+  const models = source.parse(await response.json());
+  if (!source.contexts) return models;
+  const contexts = await loadedContexts(source.contexts, fetchImpl);
+  return models.map((model) => {
+    const window = contexts.get(model.id);
+    return window ? { ...model, contextWindow: window } : model;
+  });
+}
+
+async function loadedContexts(
+  source: NonNullable<ModelSource["contexts"]>,
+  fetchImpl: typeof fetch,
+): Promise<Map<string, number>> {
+  try {
+    const response = await fetchImpl(source.url, { signal: AbortSignal.timeout(5_000) });
+    return response.ok ? source.parse(await response.json()) : new Map();
+  } catch {
+    // An older server without this API, or one that answers differently: keep the plain list.
+    return new Map();
+  }
 }

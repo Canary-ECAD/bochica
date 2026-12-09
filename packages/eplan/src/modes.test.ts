@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contractTools, ToolContract } from "./contract";
-import { eplanToolInMode, modeListedTools } from "./modes";
+import {
+  eplanToolInMode,
+  LOCAL_MODE_MAX_TOOLS,
+  localMcpTools,
+  localPartsTools,
+  localTools,
+  modeListedTools,
+} from "./modes";
 import { eplanToolPolicy } from "./tool-policy";
 
 const pinned = contractTools(
@@ -13,7 +20,7 @@ const pinned = contractTools(
 const pinnedTools = pinned.map((tool) => tool.name);
 const policyOf = (name: string) => eplanToolPolicy(pinned.find((t) => t.name === name) ?? { name });
 
-const toolsIn = (mode: "consult" | "tasks" | "draw") =>
+const toolsIn = (mode: "consult" | "tasks" | "draw" | "local") =>
   pinnedTools.filter((tool) => eplanToolInMode(tool, mode));
 
 describe("tools per mode", () => {
@@ -46,7 +53,7 @@ describe("tools per mode", () => {
   });
 
   test("no mode gets the script host or the clean-up of tools Bochica never enables", () => {
-    for (const mode of ["consult", "tasks", "draw"] as const) {
+    for (const mode of ["consult", "tasks", "draw", "local"] as const) {
       const tools = toolsIn(mode);
       expect(tools.filter((t) => t.startsWith("eplan_script_"))).toEqual([]);
       expect(tools.filter((t) => t.startsWith("eplan_scratch_symbols_"))).toEqual([]);
@@ -70,5 +77,21 @@ describe("tools per mode", () => {
       ).toBe(true);
     expect(toolsIn("draw")).not.toContain("eplan_project_management");
     expect(toolsIn("draw")).not.toContain("eplan_app_shutdown");
+  });
+
+  test("Local gets exactly its short list, all of it upstream", () => {
+    expect([...localTools].filter((t) => !pinnedTools.includes(t))).toEqual([]);
+    expect(toolsIn("local").toSorted()).toEqual([...localTools].toSorted());
+  });
+
+  test("Local shows a small model at most 20 tools in all", () => {
+    const docs = Object.values(localMcpTools).flat();
+    const total = localTools.size + docs.length + localPartsTools.length;
+    expect(LOCAL_MODE_MAX_TOOLS).toBe(20);
+    expect(total).toBeLessThanOrEqual(LOCAL_MODE_MAX_TOOLS);
+  });
+
+  test("Local never deletes, runs code or changes EPLAN itself", () => {
+    for (const tool of toolsIn("local")) expect(policyOf(tool).approval).not.toBe("always");
   });
 });

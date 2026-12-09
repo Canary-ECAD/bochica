@@ -22,7 +22,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > facts and watches for new releases (S14); a parts database doctor: a report graded by
 > severity, fixes in approved batches with a backup and a smoke test in every mode, the Data
 > Portal by part number and macros through EPLAN's download list, guided by a bundled skill,
-> with hardline blocks against destroying a parts database (S15).
+> with hardline blocks against destroying a parts database (S15). S18 (in progress, code done):
+> a fourth mode, Local, for a small model on the user's PC: at most 20 tools, a short prompt,
+> earlier compaction, shorter tool output, a 200k token cap per task, the loaded context of
+> Ollama and LM Studio models, and hardware tiers in Settings.
 > eplan-mcp is pinned to v2.0.0, the C# script host (eplan-mcp#84). S16 (macros) and
 > S17 (PDF to schematic) are paused and go last, as the most complex work.
 
@@ -226,6 +229,15 @@ How the pieces fit:
   script host (it downloads its host outside the pinned runtime, and its scripts bypass the
   parts guard) and the clean-up halves of the tools eplan-mcp keeps off unless
   `EPLAN_MCP_ENABLE_TOOLS` lists them, which Bochica never sets.
+- **Local mode** (S18), for a small model on the user's PC: `toolsFor` returns only `localTools`
+  (eplan-mcp), `localMcpTools` (the P8 2027 docs search) and `localPartsTools`, never skills,
+  file tools, PowerShell, the task list or helpers; `modes.test.ts` keeps the total at most
+  `LOCAL_MODE_MAX_TOOLS` (20). `systemPrompt("local")` is a short prompt of its own. Per mode,
+  `@bochica/agent` decides `compactAtFor` (sooner in Local and on windows up to 32k),
+  `toolOutputLimitFor` (4,000 characters in Local; the cut tells the model to narrow its query)
+  and `taskTokenCapFor` (200k in Local, none elsewhere: `runTurn`'s `maxTaskTokens` ends the turn
+  with `token_cap`). Local servers default to a 16k window; `listModels` reads the context each
+  model is loaded with (never its maximum, which the server would cut).
 - **Skills:** format, loading, injection scan and the tools `use_skill` / `read_skill_file` are
   in `packages/agent/src/skills.ts` (`SkillSet` reads only inside a skill's folder).
   `SkillService` (`main/skills.ts`) has two sources: built in (eplan-scripting-skill and

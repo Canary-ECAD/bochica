@@ -11,6 +11,8 @@ const TURN_TOOLS_OPTION = "bochica";
 export interface TurnTools {
   tools: ReadonlyMap<string, AgentTool>;
   approve: Approver | undefined;
+  /** Longest tool output the model gets (see runTool). */
+  outputLimit?: number;
 }
 
 const registered = new Map<string, TurnTools>();
@@ -19,9 +21,14 @@ const registered = new Map<string, TurnTools>();
 export function registerTurnTools(
   tools: AgentTool[],
   approve: Approver | undefined,
+  outputLimit?: number,
 ): { providerOptions: Record<string, { turnTools: string }>; release(): void } {
   const id = randomUUID();
-  registered.set(id, { tools: new Map(tools.map((tool) => [tool.name, tool])), approve });
+  registered.set(id, {
+    tools: new Map(tools.map((tool) => [tool.name, tool])),
+    approve,
+    ...(outputLimit === undefined ? {} : { outputLimit }),
+  });
   return {
     providerOptions: { [TURN_TOOLS_OPTION]: { turnTools: id } },
     release: () => registered.delete(id),

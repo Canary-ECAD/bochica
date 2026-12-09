@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { LocalModels } from "@/components/local-models";
 import { credentialsKey } from "@/state/model-choice";
 
 /** Electron prefixes errors thrown in main; the user only needs the message itself. */
@@ -127,6 +128,7 @@ export function ProviderCard({
               </Button>
             </div>
             {test.data && <TestResult provider={provider} result={test.data} />}
+            {provider.auth === "local" && <LocalModels provider={provider} />}
           </div>
         ) : (
           <>

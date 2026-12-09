@@ -42,7 +42,8 @@ export class FolderService {
 
 /**
  * The built-in tools of a mode. Consult: the file tools, to read scripts and save new ones.
- * Tasks: those plus PowerShell. Draw: none, it works on EPLAN pages only.
+ * Tasks: those plus PowerShell. Draw: none, it works on EPLAN pages only. Local: none, a small
+ * model gets only its short list of EPLAN tools.
  */
 export function builtinTools(
   mode: ChatMode,
@@ -51,7 +52,7 @@ export function builtinTools(
   env: Record<string, string | undefined>,
   denyRules: readonly string[] = [],
 ): AgentTool[] {
-  if (mode === "draw") return [];
+  if (mode === "draw" || mode === "local") return [];
   const files = fileTools({ cwd: folder, policy });
   return mode === "tasks" ? [...files, powershellTool({ cwd: folder, env, denyRules })] : files;
 }

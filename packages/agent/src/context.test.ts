@@ -2,7 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { summaryExchange } from "@bochica/shared";
 import { MockLanguageModelV4 } from "ai/test";
 import { compactConversation } from "./compaction";
-import { contextUsage, contextWindowFor, estimateContext } from "./context";
+import {
+  compactAtFor,
+  contextUsage,
+  contextWindowFor,
+  estimateContext,
+  toolOutputLimitFor,
+} from "./context";
 
 const usage = {
   inputTokens: { total: 5, noCache: 5, cacheRead: 0, cacheWrite: 0 },
@@ -14,7 +20,20 @@ describe("context", () => {
   test("windows come from the model list, or a default per provider", () => {
     expect(contextWindowFor("openrouter", 32_000)).toBe(32_000);
     expect(contextWindowFor("anthropic")).toBe(200_000);
-    expect(contextWindowFor("lmstudio")).toBe(8_192);
+    expect(contextWindowFor("lmstudio")).toBe(16_384);
+    expect(contextWindowFor("ollama")).toBe(16_384);
+    expect(contextWindowFor("ollama", 65_536)).toBe(65_536);
+  });
+
+  test("Local mode and small windows compact sooner", () => {
+    expect(compactAtFor("tasks", 200_000)).toBe(0.75);
+    expect(compactAtFor("local", 200_000)).toBeLessThan(0.75);
+    expect(compactAtFor("tasks", 16_384)).toBeLessThan(0.75);
+  });
+
+  test("Local mode gets shorter tool output", () => {
+    expect(toolOutputLimitFor("tasks")).toBe(20_000);
+    expect(toolOutputLimitFor("local")).toBe(4_000);
   });
 
   test("the real count is split using the estimate", () => {

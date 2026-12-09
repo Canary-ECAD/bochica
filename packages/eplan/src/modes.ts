@@ -2,7 +2,8 @@ import type { ChatMode } from "@bochica/shared";
 
 // Which eplan-mcp tools the agent gets in each mode. Consult: none (docs and scripting help
 // only). Tasks: everything except the experimental placement tools. Draw: the placement tools,
-// the data edits that go with them, and what they need to read pages and catalogs.
+// the data edits that go with them, and what they need to read pages and catalogs. Local: a short
+// fixed list a small model on the user's PC can choose from.
 
 /** Experimental drawing: placing and wiring things on pages. Draw mode only. */
 const placementTools = new Set([
@@ -66,6 +67,42 @@ const drawingReads = new Set([
 ]);
 
 /**
+ * Local mode shows a small model at most this many tools in all: eplan-mcp's, the docs search
+ * and the parts doctor's. Slot 20 is kept for the parts translator (S20).
+ */
+export const LOCAL_MODE_MAX_TOOLS = 20;
+
+/** eplan-mcp's tools in Local mode: connection, parts, reading the project, translation. */
+export const localTools: ReadonlySet<string> = new Set([
+  "eplan_status",
+  "eplan_connect",
+  "eplan_get_current_project",
+  "eplan_list_dialogs",
+  "eplan_parts_db_count",
+  "eplan_parts_db_query",
+  "eplan_parts_db_get_part",
+  "eplan_search_devices",
+  "eplan_search_text",
+  "eplan_get_project_property",
+  "eplan_live_terminal_strips",
+  "eplan_live_plc_io_list",
+  "eplan_live_read_check_messages",
+  "eplan_export_missing_translations",
+  "eplan_translate_project",
+]);
+
+/**
+ * The other MCP tools Local mode keeps, by server: only the P8 2027 docs search. The optional
+ * docs servers are left out, so switching them on can't push the count past the cap.
+ */
+export const localMcpTools: Readonly<Record<string, readonly string[]>> = {
+  "eplan-docs-2027": ["eplan2027_search"],
+};
+
+/** The parts doctor's tools (server `bochica`) in Local mode. */
+export const localPartsTools: readonly string[] = ["parts_report", "parts_fix", "parts_lookup"];
+
+/**
  * Tools no mode gets, each group with its reason. They are listed by the pinned server but don't
  * fit how Bochica ships and guards EPLAN.
  */
@@ -101,6 +138,8 @@ export function eplanToolInMode(tool: string, mode: ChatMode): boolean {
       return !placementTools.has(tool);
     case "draw":
       return placementTools.has(tool) || drawingEdits.has(tool) || drawingReads.has(tool);
+    case "local":
+      return localTools.has(tool);
   }
 }
 
@@ -109,5 +148,6 @@ export const modeListedTools: ReadonlySet<string> = new Set([
   ...placementTools,
   ...drawingEdits,
   ...drawingReads,
+  ...localTools,
   ...notOffered,
 ]);

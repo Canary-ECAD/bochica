@@ -60,4 +60,20 @@ describe("systemPrompt", () => {
       expect(systemPrompt(mode)).toContain("Answer in the language the user writes in.");
     }
   });
+
+  test("Local is short and keeps the safety rules", () => {
+    const prompt = systemPrompt("local", [skill], {
+      folder: "C:\\Work",
+      terminal: true,
+      skills: [{ name: "parts-doctor", description: "Fix parts" }],
+    });
+    // The same estimate as context.ts: about 3.5 characters per token.
+    expect(prompt.length / 3.5).toBeLessThan(1500);
+    expect(prompt).toContain("plain words");
+    expect(prompt).toContain("eplan_get_current_project");
+    expect(prompt).toContain("Only say a change was made if the tool result confirms it");
+    for (const left of ["Always dispose", "# Working folder", "# Skills", "# Longer jobs"])
+      expect(prompt).not.toContain(left);
+    expect(systemPrompt("local", [], { plan: true })).toContain("bochica__propose_plan");
+  });
 });
