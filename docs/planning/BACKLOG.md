@@ -9,7 +9,7 @@ move it there and leave a link here (`→ S4-03`).
   itemized as requests come in.
 - **Inline code shows its backticks** in answers (`` `.ema` `` appears with the backticks): the
   typography plugin adds them around `code`; `markdown.tsx` should switch that off. Seen in the
-  S11 demo.
+  S11 demo. → done (styles.css, inline code as a chip)
 - **New-session heading**: no "What do you want to do in EPLAN today?"; a large greeting that
   changes daily ("Good morning", "Happy Tuesday", "New task"). → done in S5
 - **Modes** in the composer. **Consulta**: questions about EPLAN (docs RAGs) and help writing

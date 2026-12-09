@@ -123,6 +123,18 @@
   --tw-prose-pre-code: var(--foreground);
 }
 
+/* Inline code: a quiet chip, without the backticks the typography plugin adds around it. */
+.markdown code::before,
+.markdown code::after {
+  content: none;
+}
+.markdown :not(pre) > code {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1em 0.35em;
+  font-weight: 500;
+}
+
 /* highlight.js classes emitted by rehype-highlight. */
 .hljs-keyword,
 .hljs-selector-tag,
