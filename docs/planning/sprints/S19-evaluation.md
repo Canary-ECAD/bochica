@@ -87,6 +87,14 @@ kept in the repository; they decide S21 (retrieval) and S23 (training).
   now asks once more with a one-line reminder when a call comes back empty, in Local mode and in
   the eval; a retried call counts as two model calls and both calls' tokens. A 1.7B model still
   often replies empty twice: below the Light tier, as expected.
+- First baseline, `baselines/ollama-qwen3-1.7b-cpu.json` (qwen3:1.7b in Ollama, CPU only, 16k
+  context, below the Light tier): 9/46 (20%), tool choice 19%. Its failures were mostly empty
+  replies and mixed-up parts tools (the Data Portal lookup for questions about the database). A
+  "which tool for what" guide in the Local mode prompt raised it to 17/46 (37%), tool choice 36%,
+  for about 12% more tokens per task (one run each; 11 tasks got better, 3 worse). Re-run with
+  `eval:compare` after every prompt change.
+- With Ollama's default 4,096 context the same model did worse still: the prompt and tools take
+  about 2,000 tokens. Settings now warns about it.
 - `eval.md` explains loading the local model with a large enough context: the prompt and 19 tools
   take about 2,000 tokens.
 
