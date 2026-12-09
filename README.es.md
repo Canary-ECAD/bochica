@@ -30,10 +30,17 @@ lo que quieres con tus propias palabras.
     (típicos, fórmulas, Job Server, generación).
   - [eplan-cloudflare-rags](https://github.com/Canary-ECAD/eplan-cloudflare-rags): busca en la
     documentación de EPLAN (P8 2027 siempre activo; P8 2026 y EEC Pro opcionales).
+- **Modo Local**, para un modelo que se ejecuta en tu propio PC (Ollama o LM Studio): una lista
+  corta de herramientas de EPLAN que un modelo pequeño puede manejar, así tus proyectos nunca
+  salen del equipo. Ajustes muestra qué modelo encaja con tu equipo.
+- **Privacidad estricta**: un interruptor apaga todo lo que sale a internet (modelos en la nube,
+  la búsqueda en la documentación en línea, el Data Portal, la comprobación automática de
+  actualizaciones), con una insignia que sigue a la vista mientras está activado.
 - Un doctor de la base de artículos: un informe de los artículos sin número ERP, fabricante,
   descripción, macro de esquema, imagen o plantillas de funciones; correcciones por lotes que tú
   apruebas, con copia de seguridad y comprobación después de cada uno; descripciones y macros
-  buscadas en el EPLAN Data Portal.
+  buscadas en el EPLAN Data Portal; descripciones traducidas a otro idioma, cada una comprobada y
+  mostrada antes de escribirla.
 - Deshacer: vuelve a un mensaje anterior y los archivos que cambió el agente quedan como
   estaban.
 - Primero un plan, o que trabaje solo: pide un plan para aprobarlo antes de cambiar nada, decide

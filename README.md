@@ -26,10 +26,17 @@ API key from the AI provider of your choice, and describe what you want in your 
     (typicals, formulas, Job Server, generation).
   - [eplan-cloudflare-rags](https://github.com/Canary-ECAD/eplan-cloudflare-rags) — searches the
     EPLAN documentation (P8 2027 always on; P8 2026 and EEC Pro optional).
+- **Local mode**, for a model that runs on your own PC (Ollama or LM Studio): a short list of
+  EPLAN tools a small model can handle, so your projects never leave the computer. Settings shows
+  which model fits your machine.
+- **Strict privacy**: one switch turns off everything that goes online (cloud models, the
+  online documentation search, the Data Portal, automatic update checks), with a badge that
+  stays visible while it is on.
 - A parts database doctor: a report of the parts missing an ERP number, a manufacturer, a
   description, a schematic macro, a picture or function templates; fixes in batches you approve,
   with a backup and a check after each; descriptions and macros looked up on the EPLAN Data
-  Portal.
+  Portal; descriptions translated into another language, each checked and shown to you before
+  it is written.
 - Undo: rewind to an earlier message and the files the agent changed go back as they were.
 - Plan first, or let it work: ask for a plan to approve before anything changes, decide what is
   always allowed or never allowed, or switch a session to Auto.
